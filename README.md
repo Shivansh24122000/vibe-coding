@@ -13,7 +13,7 @@ HireFlow is a portfolio-oriented Applicant Tracking System (ATS) covering approv
 - Microsoft SQL Server; selected parameterized ADO.NET reports
 - xUnit, browser end-to-end tests (Playwright), GitHub Actions CI
 - Planned: SignalR (optional), Hangfire (optional), MailKit, Serilog, Azure hosting (optional)
-- Not used: Docker/containers — release runs natively/locally against local SQL Server (owner decision, see [ADR-0002](docs/ADR/0002-Implementation-Baseline.md))
+- Not used: Docker/containers — release runs natively/locally against local SQL Server (owner decision, 2026-12-27)
 
 ### Verified toolchain (2026-12-27)
 
@@ -26,28 +26,6 @@ HireFlow is a portfolio-oriented Applicant Tracking System (ATS) covering approv
 | SQL Server | Local instances available; EF Core setup and migrations start in Week 2 (HF-202) |
 | Docker | Not used — native local run only (owner decision 2026-12-27) |
 | Git | Initialized on `main`; remote host/visibility pending owner decision |
-
-## Documentation map
-
-| Document | Purpose |
-|---|---|
-| [Agent guide](AGENTS.md) | Working rules, invariants and workflow for AI/human contributors |
-| [FRD](docs/FRD.md) | Functional requirements and roles |
-| [SRS](docs/SRS.md) | System requirements and acceptance targets |
-| [Architecture](docs/Architecture.md) | Backend, frontend and integration design |
-| [Database design](docs/DatabaseDesign.md) | Logical schema, keys, diagrams, indexes |
-| [API reference](docs/APIReference.md) | Versioned contracts and endpoint catalog |
-| [Business rules](docs/BusinessRules.md) | State machines and data invariants |
-| [Security](docs/Security.md) | Threat model and controls |
-| [Test cases](docs/TestCases.md) | Acceptance and regression scenarios |
-| [Sprint backlog](docs/SprintBacklog.md) | 14-week milestone plan |
-| [Implementation plan](docs/ImplementationPlan.md) | Phased build sequence, dependencies, risks and release gates |
-| [TODO tracker](TODO.md) | Checkbox tracker for backlog issues, sprint gates and release checks |
-| [Deployment](docs/Deployment.md) | Local setup and release procedure |
-| [Future enhancements](docs/FutureEnhancements.md) | Explicit post-MVP scope |
-| [Traceability](docs/Traceability.md) | Requirement → implementation → test |
-| [Architecture decisions](docs/ADR/0001-Architecture.md) | Decision rationale |
-| [Implementation baseline decisions](docs/ADR/0002-Implementation-Baseline.md) | Toolchain, provider, deployment and retention decisions |
 
 ## MVP
 
@@ -72,9 +50,7 @@ HireFlow/
     src/app/      app shell (app.ts, app.html, app.config.ts, app.routes.ts)
   .github/
     ISSUE_TEMPLATE/feature.md  ISSUE_TEMPLATE/bug.md  pull_request_template.md
-  docs/           specifications, ImplementationPlan.md, ADR/
-  database/       (planned)
-  .github/workflows/  docker-compose.yml  (planned)
+    workflows/  (planned)
 ```
 
 The backend projects have no business logic yet; Week 2 (HF-201 onward) adds layers, persistence and tests. Keep migrations in `HireFlow.Infrastructure`. Never commit connection strings, passwords, real resumes or company data.
@@ -117,14 +93,14 @@ npm run build             # production bundle in dist/hireflow-web
 ## Demo (populate after implementation)
 
 - Live demo: TBD
-- Screenshots: add synthetic data screenshots to `docs/screenshots/`
+- Screenshots: add synthetic data screenshots when the demo is available
 - Demo accounts: document local-only generated credentials at launch; never publish production credentials
 - Tests and CI badges: add only after successful runs
 
 ## Contributing
 
-Read [AGENTS.md](AGENTS.md) first. Pick the next unchecked issue in [TODO.md](TODO.md) (one feature at a time), branch from `main` as `feature/HF-xxx-short-name`, follow the PR template and definition of done, and update TODO/traceability only with test evidence. Do not fabricate history, badges, metrics or completed checks. Report environment/setup issues in `docs/Deployment.md`.
+Read [AGENTS.md](AGENTS.md) first. Pick the next unchecked issue in [TODO.md](TODO.md) (one feature at a time), branch from `main` as `feature/HF-xxx-short-name`, follow the PR template and definition of done, and update TODO/traceability only with test evidence. Do not fabricate history, badges, metrics or completed checks. Report environment/setup issues in the issue tracker.
 
 ## License
 
-No license is currently granted. The project owner has not selected a license; no `LICENSE` file is included and all rights are reserved by default (see [ADR-0002](docs/ADR/0002-Implementation-Baseline.md)). Choose and add a license before any public distribution or reuse. Use only your own code and permitted assets.
+No license is currently granted. The project owner has not selected a license; no `LICENSE` file is included and all rights are reserved by default. Choose and add a license before any public distribution or reuse. Use only your own code and permitted assets.
