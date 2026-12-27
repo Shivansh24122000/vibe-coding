@@ -2,7 +2,7 @@
 
 Tracking companion to the [Implementation Plan](docs/ImplementationPlan.md); working rules for contributors and agents are in [AGENTS.md](AGENTS.md). Issue IDs, estimates and sprint deliverables come from [Sprint Backlog](docs/SprintBacklog.md); acceptance criteria come from [FRD](docs/FRD.md), [BusinessRules](docs/BusinessRules.md), [APIReference](docs/APIReference.md), [DatabaseDesign](docs/DatabaseDesign.md), [Security](docs/Security.md), [TestCases](docs/TestCases.md) and [Deployment](docs/Deployment.md).
 
-**Current status (2026-12-27):** Week 2 foundation in place — layer references verified by architecture tests, EF Core SQL Server `DbContext` + `InitialCreate` migration (`AuditLogs`, `OutboxMessages`) applied cleanly to a fresh database, Problem Details/trace logging/health endpoints/validated options implemented, real SQL Server integration fixture and CI workflow authored. **6 / 56 issues complete** (HF-101, HF-102, HF-104, HF-201, HF-202, HF-203); HF-103 awaits owner board setup and HF-204 awaits the first green CI run on GitHub; no business features yet.
+**Current status (2026-12-27):** Week 2 complete and gate passed — layer references verified by architecture tests, EF Core SQL Server `DbContext` + `InitialCreate` migration (`AuditLogs`, `OutboxMessages`) applied cleanly to a fresh database, Problem Details/trace logging/health endpoints/validated options implemented, real SQL Server integration fixture and CI workflow green on GitHub (backend + frontend). **7 / 56 issues complete** (HF-101, HF-102, HF-104, HF-201, HF-202, HF-203, HF-204); HF-103 awaits owner GitHub board setup; no business features yet.
 
 ## How to use this tracker
 
@@ -16,13 +16,13 @@ Tracking companion to the [Implementation Plan](docs/ImplementationPlan.md); wor
 
 | Phase | Weeks | Milestone | Issues done | Est. hours | Status |
 |---|---:|---|---:|---:|---|
-| 1. Foundation, identity & administration | 1–4 | v0.1.0 | 6 / 16 | 59 | In progress |
+| 1. Foundation, identity & administration | 1–4 | v0.1.0 | 7 / 16 | 59 | In progress |
 | 2. Requisitions & jobs | 5–6 | v0.2.0 | 0 / 8 | 33 | Not started |
 | 3. Candidates & applications | 7–8 | v0.3.0 | 0 / 8 | 35 | Not started |
 | 4. Interviews, evaluations & offers | 9–11 | v0.4.0 | 0 / 12 | 54 | Not started |
 | 5. Notifications, reports & dashboard | 12 | v0.5.0 | 0 / 4 | 18 | Not started |
 | 6. Hardening & release | 13–14 | v1.0.0 | 0 / 8 | 34 | Not started |
-| **Total** | **14** | | **6 / 56** | **233** | **In progress** |
+| **Total** | **14** | | **7 / 56** | **233** | **In progress** |
 
 Status values: Not started · In progress · Blocked · Done.
 
@@ -68,12 +68,12 @@ Status values: Not started · In progress · Blocked · Done.
 - [x] **HF-203** Problem Details and logging (4h)
   - Done when: central exception handling maps 400/401/403/404/409/412/413/415/428/429/500 to Problem Details with `code` and `traceId`; structured logging with correlation/trace ID and no bodies, tokens, resumes, salary, contact data or evaluation comments; `/health/live` and `/health/ready` behave correctly (DB outage fails readiness, liveness stays healthy); configuration options validate the keys in Deployment §2.
   - Done 2026-12-27: `ExceptionHandlingMiddleware` maps `AppException` subclasses for all listed statuses to Problem Details (`type,title,status,detail,code,traceId`, validation `errors`); 500 returns generic detail only and logs the exception with trace id; `StatusCodePages` and invalid-model-state factory emit the same shape. Serilog structured console logging with `TraceId` in `LogContext`, response header `X-Trace-Id`, request template excluding query strings/bodies; no bodies/tokens/credentials logged. `/health/live` (no checks) and `/health/ready` (DB check; 503 when DB unreachable and no exception text leaked) covered by `HealthEndpointTests`. Deployment §2 keys validated on startup via `ValidateOnStart` (`Auth`, `Storage`, `Email`, `Notifications`, `PublicBaseUrl`, `Seed`, `ConnectionStrings:HireFlow`; AzureBlob requires connection string) covered by `OptionsValidationTests`. Verified 2026-12-27: build 0 warnings/0 errors; architecture tests 9/9; full integration suite 31/31 against real SQL Server `DESKTOP-NBCGOQ1\SQLEXPRESS` (Windows auth; includes 12 `OptionsValidationTests`, 5 outbox/audit persistence & schema tests, 2 health tests and 12 Problem Details tests).
-- [ ] **HF-204** Architecture tests and CI (3h)
+- [x] **HF-204** Architecture tests and CI (3h)
   - Done when: architecture tests enforce dependency direction and Domain purity; integration test host uses a real SQL Server fixture (no EF InMemory for constraints/transactions/rowversion); CI workflow runs restore/build/tests; baseline CI is green.
-  - Progress 2026-12-27: architecture tests pass (9/9, dependency direction + Domain/Application/Infrastructure/API purity). `SqlServerFixture` creates a unique throwaway real SQL Server database (`HireFlow_IT_<guid>`), runs `Database.MigrateAsync()`, tests against it and drops it; local default server `DESKTOP-NBCGOQ1\SQLEXPRESS` Windows auth, CI overrides via `HIREFLOW_TEST_SQL_SERVER`/`HIREFLOW_TEST_SQL_USER`/`HIREFLOW_TEST_SQL_PASSWORD`; no EF InMemory. Local full backend test run: 9 architecture + 31 integration passing. CI workflow `.github/workflows/ci.yml` authored: backend restores tools/SDK from `global.json`, builds Release, applies migrations to a fresh CI DB, runs architecture + SQL Server integration tests against an SQL Server 2022 service container; frontend runs `npm ci`, Vitest and production build. **Pending: workflow has not yet run on GitHub, so "baseline CI is green" is not yet evidenced — issue stays open until the first CI run passes.**
+  - Done 2026-12-27: architecture tests (9/9) enforce exact project graph and assembly purity for Domain/Application/Infrastructure/API. `SqlServerFixture` creates a unique throwaway real SQL Server database (`HireFlow_IT_<guid>`), runs `Database.MigrateAsync()`, tests against it and drops it; local default server `DESKTOP-NBCGOQ1\SQLEXPRESS` Windows auth, CI overrides via `HIREFLOW_TEST_SQL_SERVER`/`HIREFLOW_TEST_SQL_USER`/`HIREFLOW_TEST_SQL_PASSWORD`; no EF InMemory. Local full backend test run: 9 architecture + 31 integration passing. CI workflow `.github/workflows/ci.yml` (commit `d21cd6d`) green on GitHub: [run 52147099527](https://github.com/Shivansh24122000/vibe-coding/actions/runs/52147099527) — backend job passed Initialize containers, SQL Server readiness, restore tools, restore/build Release, fresh CI database migration (`HireFlow_CI`) and architecture + real SQL Server integration tests; frontend job passed `npm ci`, Vitest unit tests and production build. (An earlier workflow attempt `09005c7` failed at container health check; replaced by an explicit SQL Server readiness step.)
 
-- [ ] **Week 2 gate:** clean migrations apply to a fresh database; CI build, architecture tests and integration fixture pass.
-  - Status 2026-12-27: clean `InitialCreate` migration verified on fresh `HireFlow_Dev` on `DESKTOP-NBCGOQ1\SQLEXPRESS`; architecture (9/9) and real-SQL integration (31/31) tests pass locally; CI run pending after workflow push (HF-204).
+- [x] **Week 2 gate:** clean migrations apply to a fresh database; CI build, architecture tests and integration fixture pass.
+  - Done 2026-12-27: clean `InitialCreate` migration verified locally on fresh `HireFlow_Dev` on `DESKTOP-NBCGOQ1\SQLEXPRESS`; architecture (9/9) and real-SQL integration (31/31) tests pass locally; CI run [52147099527](https://github.com/Shivansh24122000/vibe-coding/actions/runs/52147099527) green (backend + frontend).
 
 ### Week 3 — HF-03 Auth
 

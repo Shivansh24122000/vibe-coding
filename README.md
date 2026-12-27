@@ -4,7 +4,7 @@ Enterprise Recruitment Management System | Documentation baseline v1.0-draft + W
 
 HireFlow is a portfolio-oriented Applicant Tracking System (ATS) covering approved hiring requests, public job listings, candidate applications, interviews, offers and joining confirmation.
 
-**Status (2026-12-27):** Week 2 foundation is implemented locally: layer architecture tests, EF Core SQL Server `DbContext` with the `InitialCreate` migration (`AuditLogs`, `OutboxMessages`), Problem Details (`code`/`traceId`), Serilog structured logging, `/health/live` + `/health/ready`, validated configuration options and a real SQL Server integration-test fixture. 6 of 56 backlog issues are complete (HF-101, HF-102, HF-104, HF-201, HF-202, HF-203); HF-103 awaits GitHub board setup, HF-204 awaits the first green CI run, and no business features exist yet. See [TODO.md](TODO.md) for the live checklist and evidence.
+**Status (2026-12-27):** Week 2 foundation is implemented locally: layer architecture tests, EF Core SQL Server `DbContext` with the `InitialCreate` migration (`AuditLogs`, `OutboxMessages`), Problem Details (`code`/`traceId`), Serilog structured logging, `/health/live` + `/health/ready`, validated configuration options, a real SQL Server integration-test fixture and a green GitHub Actions CI run (backend + frontend). 7 of 56 backlog issues are complete (HF-101, HF-102, HF-104, HF-201, HF-202, HF-203, HF-204); HF-103 awaits GitHub board setup and no business features exist yet. See [TODO.md](TODO.md) for the live checklist and evidence.
 
 ## Stack
 
@@ -28,7 +28,7 @@ HireFlow is a portfolio-oriented Applicant Tracking System (ATS) covering approv
 | EF tooling | `dotnet-ef` 10.0.16 pinned as a local tool in `backend/.config/dotnet-tools.json` (`dotnet tool restore`) |
 | Docker | Not used locally — native local run only (owner decision 2026-12-27); CI uses an SQL Server service container |
 | Git | Initialized on `main`; remote `origin` configured |
-| CI | `.github/workflows/ci.yml` authored (backend build + fresh migration + architecture + real SQL Server integration tests; frontend tests + build); first GitHub run pending |
+| CI | `.github/workflows/ci.yml` green on GitHub (run `52147099527`, commit `d21cd6d`): backend build + fresh migration + architecture + real SQL Server integration tests; frontend tests + build |
 
 ## MVP
 
@@ -112,7 +112,7 @@ npm run build             # production bundle in dist/hireflow-web
 - Live demo: TBD
 - Screenshots: add synthetic data screenshots when the demo is available
 - Demo accounts: document local-only generated credentials at launch; never publish production credentials
-- Tests and CI badges: add only after successful runs
+- Tests and CI badges: CI workflow is green (run `52147099527`); no badges added yet
 
 ## Contributing
 
