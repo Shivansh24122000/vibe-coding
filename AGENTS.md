@@ -15,7 +15,7 @@ HireFlow is a portfolio-oriented, single-organization Applicant Tracking System 
 - **Six roles:** Admin, HR Head, Recruiter, Manager, Interviewer, Candidate. A staff user may hold several internal roles.
 - **Clients:** one Angular SPA containing a public career portal, candidate portal and internal staff portal; mobile browser support only (no native app).
 - **Target:** a tested, documented, repeatable `v1.0.0` release meeting [SRS §7](docs/SRS.md) release gates. MVP is one organization, one database, one deployment unit for the API.
-- **Current status (2026-12-27):** Week 1 scaffold complete. Git is initialized on `main`; `backend/` contains the .NET 10 solution (4 source + 3 xUnit test projects, no business logic) and `frontend/hireflow-web/` contains the Angular 22 shell with 2 passing unit tests; both build. Local issue/PR templates and [ADR-0002](docs/ADR/0002-Implementation-Baseline.md) exist. HF-101, HF-102 and HF-104 are done (3/56); HF-103 awaits the GitHub remote/board. No database, features, CI or deployment exist yet. Section 3 shows the current scaffold plus target layout.
+- **Current status (2026-12-27):** Week 2 foundation implemented locally. `backend/` has the .NET 10 solution (4 source + 3 xUnit test projects) with layer architecture tests (9 passing), EF Core SQL Server `DbContext` + `InitialCreate` migration (`AuditLogs`, `OutboxMessages`), Problem Details (`code`/`traceId`), Serilog structured logging, `/health/live` + `/health/ready`, validated options, and a real SQL Server integration fixture (31 passing integration tests); `frontend/hireflow-web/` has the Angular 22 shell with 2 passing unit tests. HF-101, HF-102, HF-104, HF-201, HF-202 and HF-203 are done (6/56); HF-103 awaits GitHub board setup, HF-204 awaits the first green CI run (workflow authored), and no business features exist yet. Section 3 shows the current layout plus targets.
 
 ## 2. Read before you work
 
@@ -48,21 +48,23 @@ If you find a contradiction between specs, do not silently pick one. Record the 
 HireFlow/
   AGENTS.md  TODO.md  README.md  .editorconfig  .env.example  .gitignore
   .github/
-    ISSUE_TEMPLATE/{feature,bug}.md  pull_request_template.md  workflows/  (workflows planned)
+    ISSUE_TEMPLATE/{feature,bug}.md  pull_request_template.md  workflows/ci.yml
   backend/
-    HireFlow.slnx  global.json  .config/dotnet-tools.json  (tool manifest planned)
+    HireFlow.slnx  global.json  .config/dotnet-tools.json  (dotnet-ef 10.0.16)
     src/
-      HireFlow.API/             Program.cs, appsettings*.json, Properties/launchSettings.json; target Controllers/ Middleware/ Authorization/ Hubs/
-      HireFlow.Domain/          empty scaffold; target Requisitions/ Jobs/ Applications/ Interviews/ Offers/ Common/ Events/
-      HireFlow.Application/     empty scaffold; target Features/<Module>/ Common/Interfaces/ Models/ Validation/
-      HireFlow.Infrastructure/  empty scaffold; target Persistence/Configurations/Migrations/ SeedData/ Identity/ Email/ BackgroundJobs/ FileStorage/ Reporting/
+      HireFlow.API/             Program.cs, appsettings*.json, launchSettings.json, Configuration/ (validated options), Middleware/ (Problem Details, trace); target Controllers/ Authorization/ Hubs/
+      HireFlow.Domain/          Common/ (AuditLog, OutboxMessage, AuditableEntity); target Requisitions/ Jobs/ Applications/ Interviews/ Offers/ Common/ Events/
+      HireFlow.Application/     Common/Interfaces/ (ports), Common/Models/, Common/Exceptions/; target Features/<Module>/ Validation/
+      HireFlow.Infrastructure/  DependencyInjection.cs, Persistence/ (+ Configurations/, Migrations/); target SeedData/ Identity/ Email/ BackgroundJobs/ FileStorage/ Reporting/
     tests/
-      HireFlow.UnitTests/  HireFlow.IntegrationTests/  HireFlow.ArchitectureTests/  (empty scaffolds)
+      HireFlow.UnitTests/  (no tests yet)
+      HireFlow.IntegrationTests/  (real SQL Server fixture + health/Problem Details/outbox/options tests)
+      HireFlow.ArchitectureTests/  (layer dependency + purity tests)
   frontend/hireflow-web/
     angular.json  package.json  package-lock.json  proxy.conf.json  README.md
     src/app/      app.ts, app.html, app.config.ts, app.routes.ts, app.spec.ts; target core/ shared/ layouts/ features/
   database/    (planned)
-  docs/        specifications, ImplementationPlan.md, ADR/
+  docs/        local-only specifications, ImplementationPlan.md, ADR/ (excluded from Git via .git/info/exclude; do not stage or push)
   scripts/     (planned — native run/release scripts; Docker/containers are not used per ADR-0002)
 ```
 
@@ -76,17 +78,20 @@ Create module folders as the relevant issue needs them. Keep migrations in `Hire
 | Database | Microsoft SQL Server (EF Core migrations are schema source of truth; selected parameterized ADO.NET queries/stored procedures for reports) |
 | Frontend | Angular 22 (CLI 22.3.2, framework 22.3.4; zoneless, Vitest + jsdom), TypeScript 6, SCSS, Angular Material (to install with UI slices), standalone components, lazy feature routes, reactive forms, signals for local UI state, RxJS for async streams |
 | Auth | Short-lived (10-min) in-memory JWT access token + rotating hashed opaque refresh token in a Secure HttpOnly SameSite cookie; CSRF + Origin checks on refresh/logout |
-| Tests | xUnit 2.9.3 backend tests (3 projects scaffolded, no tests yet); `WebApplicationFactory` integration tests on real SQL Server; Playwright browser E2E; Vitest for Angular unit tests; architecture tests |
+| Tests | xUnit 2.9.3 backend tests (architecture + real SQL Server `WebApplicationFactory` integration tests exist; unit tests start with domain features); Playwright browser E2E; Vitest for Angular unit tests |
 | Background/email | Durable `OutboxMessages` table + hosted-service worker (optionally Hangfire, **never both**); MailKit SMTP adapter; optional SignalR (cut-first) |
 | Logging/ops | Serilog structured logs with trace/correlation IDs; `/health/live` and `/health/ready`; GitHub Actions CI; native local/demo release (no Docker); Azure optional/cut |
 | Pin | .NET SDK via `global.json`; NuGet versions; `dotnet-ef` as local tool; Node/npm lockfile; release artifacts are the published native build outputs |
 
-Environment snapshot (2026-12-27): .NET SDK 10.0.405, Node v24.19.0, npm 12.0.2, Git 2.55.0; SQL Server instances running locally (`MSSQLSERVER`, `MSSQL$SQLEXPRESS`, `MSSQL$SQLEXPRESS01`, `MSSQLLocalDB`); **Docker CLI not detected and not used** (project-owner decision 2026-12-27 — native local run against local SQL Server); global `dotnet ef` not installed. Angular 22.3.2 engines accept Node 24.19.0; toolchain and provider pins are recorded in [ADR-0002](docs/ADR/0002-Implementation-Baseline.md). License: project owner has not selected one; no `LICENSE` file is present — do not add one without owner approval. Use trusted development certificates — never disable TLS validation. Never commit secrets, connection strings or real applicant data; use user-secrets/environment variables and `.env.example` placeholders only.
+Environment snapshot (2026-12-27): .NET SDK 10.0.405, Node v24.19.0, npm 12.0.2, Git 2.55.0; SQL Server instances running locally, with **`DESKTOP-NBCGOQ1\SQLEXPRESS` (Windows integrated auth)** used for local development/integration tests (override with `HIREFLOW_TEST_SQL_SERVER`/`HIREFLOW_TEST_SQL_USER`/`HIREFLOW_TEST_SQL_PASSWORD`); **Docker CLI not detected and not used locally** (project-owner decision 2026-12-27 — native local run against local SQL Server; CI uses a GitHub-hosted runner SQL Server 2022 service container); global `dotnet ef` not installed — `dotnet-ef` 10.0.16 is a local tool in `backend/.config/dotnet-tools.json`. Angular 22.3.2 engines accept Node 24.19.0; toolchain and provider pins are recorded in [ADR-0002](docs/ADR/0002-Implementation-Baseline.md). License: project owner has not selected one; no `LICENSE` file is present — do not add one without owner approval. Use trusted development certificates — never disable TLS validation. Never commit secrets, connection strings or real applicant data; use user-secrets/environment variables and `.env.example` placeholders only. `docs/` is local-only (excluded via `.git/info/exclude`) — do not stage or push it.
 
 Current verified commands (update this list when scripts change):
 
-- From `backend/`: `dotnet build HireFlow.slnx --configuration Release` (0 warnings/errors) and `dotnet test HireFlow.slnx --configuration Release` (exit 0, no tests yet). Run API: `dotnet run --project src/HireFlow.API --launch-profile http` → http://localhost:5058; HTTPS profile listens on https://localhost:7058 (+ http 5058). Trust the dev cert with `dotnet dev-certs https --trust`.
+- From `backend/`: `dotnet tool restore`; `dotnet build HireFlow.slnx --configuration Release` (0 warnings/errors); `dotnet test HireFlow.slnx --configuration Release` runs architecture tests (9 passing) and real SQL Server integration tests (31 passing as of 2026-12-27 on `DESKTOP-NBCGOQ1\SQLEXPRESS`; `HireFlow.UnitTests` has no tests yet; full-suite runs create/drop throwaway `HireFlow_IT_*` databases).
+- Migrations (connection string only via environment/user-secrets, never committed): from `backend/`, set `$env:ConnectionStrings__HireFlow = "Server=<local-sql-instance>;Database=HireFlow_Dev;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=True"`, then `dotnet dotnet-ef database update --project src/HireFlow.Infrastructure --startup-project src/HireFlow.API`; verified clean `InitialCreate` apply to fresh `HireFlow_Dev` on `DESKTOP-NBCGOQ1\SQLEXPRESS`.
+- Run API: required configuration keys (`ConnectionStrings:HireFlow`, `Auth:Issuer/Audience/SigningKey` ≥32 chars, `Storage:Root`, `Email:Host/Username/Password`, etc.) must be supplied via user-secrets/environment or startup fails validation; `dotnet run --project src/HireFlow.API --launch-profile http` → http://localhost:5058; HTTPS profile listens on https://localhost:7058 (+ http 5058); `/health/live` and `/health/ready` exist; trust the dev cert with `dotnet dev-certs https --trust`.
 - From `frontend/hireflow-web/`: `npm ci`, `npm start` → http://localhost:4200 with `/api` proxied by `proxy.conf.json` to http://localhost:5058, `npx ng test --watch=false` (2 passing Vitest specs), `npm run build` (production bundle). No frontend lint script exists yet.
+- CI: `.github/workflows/ci.yml` authored (backend restore/build/fresh migration/architecture/SQL Server integration + frontend tests/build); **not yet run on GitHub — do not claim CI is green until a run passes**.
 
 ## 5. Architecture rules (must follow)
 

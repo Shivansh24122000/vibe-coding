@@ -1,10 +1,10 @@
 # HireFlow
 
-Enterprise Recruitment Management System | Documentation baseline v1.0-draft + Week 1 scaffold
+Enterprise Recruitment Management System | Documentation baseline v1.0-draft + Week 2 foundation
 
 HireFlow is a portfolio-oriented Applicant Tracking System (ATS) covering approved hiring requests, public job listings, candidate applications, interviews, offers and joining confirmation.
 
-**Status (2026-12-27):** Implementation started. The Week 1 scaffold builds (backend solution and Angular SPA shell), but no business features, database migrations, CI or deployment exist yet. 3 of 56 backlog issues are complete (HF-101, HF-102, HF-104); HF-103 is waiting on a GitHub remote and board. See [TODO.md](TODO.md) for the live checklist.
+**Status (2026-12-27):** Week 2 foundation is implemented locally: layer architecture tests, EF Core SQL Server `DbContext` with the `InitialCreate` migration (`AuditLogs`, `OutboxMessages`), Problem Details (`code`/`traceId`), Serilog structured logging, `/health/live` + `/health/ready`, validated configuration options and a real SQL Server integration-test fixture. 6 of 56 backlog issues are complete (HF-101, HF-102, HF-104, HF-201, HF-202, HF-203); HF-103 awaits GitHub board setup, HF-204 awaits the first green CI run, and no business features exist yet. See [TODO.md](TODO.md) for the live checklist and evidence.
 
 ## Stack
 
@@ -12,8 +12,9 @@ HireFlow is a portfolio-oriented Applicant Tracking System (ATS) covering approv
 - Angular 22, TypeScript, SCSS, Angular Material (Material installation starts with the UI slices)
 - Microsoft SQL Server; selected parameterized ADO.NET reports
 - xUnit, browser end-to-end tests (Playwright), GitHub Actions CI
-- Planned: SignalR (optional), Hangfire (optional), MailKit, Serilog, Azure hosting (optional)
-- Not used: Docker/containers — release runs natively/locally against local SQL Server (owner decision, 2026-12-27)
+- Serilog structured console logging (trace-id correlated; no request bodies/tokens logged)
+- Planned: SignalR (optional), Hangfire (optional), MailKit, Azure hosting (optional)
+- Not used: Docker/containers locally — development and release run natively/locally against local SQL Server (owner decision, 2026-12-27); CI runs tests against a GitHub-hosted runner SQL Server service
 
 ### Verified toolchain (2026-12-27)
 
@@ -23,9 +24,11 @@ HireFlow is a portfolio-oriented Applicant Tracking System (ATS) covering approv
 | Solution | `backend/HireFlow.slnx` — 4 source projects + 3 xUnit test projects |
 | Node / npm | 24.19.0 / 12.0.2 (Angular 22.3.2 engines accept `^24.15.0`) |
 | Angular CLI / Angular | 22.3.2 / 22.3.4, unit tests via Vitest + jsdom |
-| SQL Server | Local instances available; EF Core setup and migrations start in Week 2 (HF-202) |
-| Docker | Not used — native local run only (owner decision 2026-12-27) |
-| Git | Initialized on `main`; remote host/visibility pending owner decision |
+| SQL Server | Local `DESKTOP-NBCGOQ1\SQLEXPRESS` with Windows integrated auth (override tests with `HIREFLOW_TEST_SQL_SERVER`); EF Core 10.0.16 |
+| EF tooling | `dotnet-ef` 10.0.16 pinned as a local tool in `backend/.config/dotnet-tools.json` (`dotnet tool restore`) |
+| Docker | Not used locally — native local run only (owner decision 2026-12-27); CI uses an SQL Server service container |
+| Git | Initialized on `main`; remote `origin` configured |
+| CI | `.github/workflows/ci.yml` authored (backend build + fresh migration + architecture + real SQL Server integration tests; frontend tests + build); first GitHub run pending |
 
 ## MVP
 
@@ -37,23 +40,26 @@ A single organization, six roles, one Angular application. Demonstrate the compl
 HireFlow/
   AGENTS.md  TODO.md  README.md  .editorconfig  .env.example  .gitignore
   backend/
-    HireFlow.slnx  global.json
+    HireFlow.slnx  global.json  .config/dotnet-tools.json
     src/
-      HireFlow.Domain/          (empty scaffold)
-      HireFlow.Application/     (empty scaffold)
-      HireFlow.Infrastructure/  (empty scaffold)
-      HireFlow.API/             Program.cs, appsettings*.json, launchSettings.json
+      HireFlow.Domain/          Common/ (AuditLog, OutboxMessage, AuditableEntity)
+      HireFlow.Application/     Common/ (ports, models, exceptions)
+      HireFlow.Infrastructure/  DependencyInjection.cs, Persistence/, Persistence/Configurations/, Migrations/
+      HireFlow.API/             Program.cs, Configuration/, Middleware/, appsettings*.json, launchSettings.json
     tests/
       HireFlow.UnitTests/  HireFlow.IntegrationTests/  HireFlow.ArchitectureTests/
+        ArchitectureTests/  LayerDependencyTests.cs, ProjectGraph.cs
+        IntegrationTests/   SqlServerFixture.cs, HealthEndpointTests.cs, ProblemDetailsTests.cs,
+                            OutboxPersistenceTests.cs, OptionsValidationTests.cs
   frontend/hireflow-web/
     angular.json  package.json  package-lock.json  proxy.conf.json
     src/app/      app shell (app.ts, app.html, app.config.ts, app.routes.ts)
   .github/
     ISSUE_TEMPLATE/feature.md  ISSUE_TEMPLATE/bug.md  pull_request_template.md
-    workflows/  (planned)
+    workflows/ci.yml
 ```
 
-The backend projects have no business logic yet; Week 2 (HF-201 onward) adds layers, persistence and tests. Keep migrations in `HireFlow.Infrastructure`. Never commit connection strings, passwords, real resumes or company data.
+The backend currently contains foundation plumbing only — no business features yet. Keep migrations in `HireFlow.Infrastructure`. Never commit connection strings, passwords, real resumes or company data.
 
 ## Getting started
 
@@ -63,15 +69,22 @@ Prerequisites: .NET SDK 10.0.405 (or compatible 10.0 patch), Node.js 24.15+ with
 
 ```powershell
 cd backend
+dotnet tool restore
 dotnet restore
 dotnet build HireFlow.slnx --configuration Release
 dotnet test HireFlow.slnx --configuration Release
-dotnet run --project src/HireFlow.API --launch-profile http
 ```
 
-- HTTP profile: `http://localhost:5058` (verified port configuration; API currently exposes only the template/OpenAPI skeleton; `/health/live` and `/health/ready` arrive in HF-203).
-- HTTPS profile: `dotnet run --project src/HireFlow.API --launch-profile https` listens on `https://localhost:7058` and `http://localhost:5058`. Trust the development certificate once with `dotnet dev-certs https --trust`; never disable TLS validation.
-- Test projects currently contain no tests (exit code 0 with "No test is available"); Week 2 adds architecture and integration fixtures.
+- Integration tests need a real SQL Server instance. Locally the fixture defaults to `DESKTOP-NBCGOQ1\SQLEXPRESS` with Windows integrated auth; override with `HIREFLOW_TEST_SQL_SERVER`, `HIREFLOW_TEST_SQL_USER` and `HIREFLOW_TEST_SQL_PASSWORD` (as CI does). Each fixture creates and drops a unique throwaway database; EF InMemory is not used.
+- Verified locally (2026-12-27): build 0 warnings/0 errors; architecture tests 9/9; integration tests 31/31 against `DESKTOP-NBCGOQ1\SQLEXPRESS`. `HireFlow.UnitTests` has no tests yet (domain/unit tests arrive with business features).
+- The API validates every configuration key on startup and fails fast if required values are missing. Set them via `dotnet user-secrets` or environment variables (see `.env.example`): `ConnectionStrings:HireFlow`, `Auth:Issuer`, `Auth:Audience`, `Auth:SigningKey` (at least 32 characters), `Storage:Root`, `Email:Host`, `Email:Username`, `Email:Password`; `Auth:AccessMinutes`, `Auth:RefreshDays`, `Email:Port`, `Notifications:MaxAttempts`, `PublicBaseUrl` have defaults/templates in `appsettings.json`. No connection strings or secrets are committed.
+- Apply migrations separately (connection string supplied only through the environment):
+  ```powershell
+  $env:ConnectionStrings__HireFlow = "Server=<local-sql-instance>;Database=HireFlow_Dev;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=True"
+  dotnet dotnet-ef database update --project src/HireFlow.Infrastructure --startup-project src/HireFlow.API
+  ```
+- Run the API: `dotnet run --project src/HireFlow.API --launch-profile http` → `http://localhost:5058`; HTTPS profile `--launch-profile https` listens on `https://localhost:7058` and `http://localhost:5058`. Trust the development certificate once with `dotnet dev-certs https --trust`; never disable TLS validation.
+- Health endpoints: `GET /health/live` (process liveness, no DB dependency) and `GET /health/ready` (database readiness; returns `503` when SQL Server is unreachable). Unknown routes and errors return Problem Details (`application/problem+json`) with `code` and `traceId` (also echoed as `X-Trace-Id`).
 
 ### Frontend
 
@@ -88,7 +101,11 @@ npm run build             # production bundle in dist/hireflow-web
 
 ### Configuration and secrets
 
-[`.env.example`](.env.example) lists every planned configuration key with placeholders. Supply real values through `dotnet user-secrets`, environment variables or a deployment vault; `.env` files, certificates and connection strings are git-ignored. Local demo seeding will be gated by `Seed__Enabled` and use runtime-generated credentials only.
+[`.env.example`](.env.example) lists every configuration key required by the Deployment §2 template with placeholders. Supply real values through `dotnet user-secrets`, environment variables or a deployment vault; `.env` files, certificates and connection strings are git-ignored. Required keys are validated on startup (`ValidateOnStart`), including `ConnectionStrings:HireFlow`, `Auth:Issuer/Audience/SigningKey`, `Storage:Provider/Root` (plus `Storage:ConnectionString` when `Provider=AzureBlob`), `Email:Host/Port/Username/Password`, `Notifications:MaxAttempts`, `PublicBaseUrl` and `Seed:Enabled`. Local demo seeding is gated by `Seed__Enabled` and will use runtime-generated credentials only.
+
+### CI
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pushes to `main`/`develop`/`feature/**` and pull requests targeting `main` with read-only `contents` permission: backend restore/build, clean migration application to a fresh CI database, architecture tests and real SQL Server integration tests (SQL Server 2022 service container, credentials from optional repository secret `SQL_SA_PASSWORD` or a per-run generated password), plus frontend `npm ci`, Vitest and production build. Do not add a CI badge until the workflow has actually run green.
 
 ## Demo (populate after implementation)
 
