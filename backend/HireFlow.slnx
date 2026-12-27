@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HireFlow.API/HireFlow.API.csproj" />
+    <Project Path="src/HireFlow.Application/HireFlow.Application.csproj" />
+    <Project Path="src/HireFlow.Domain/HireFlow.Domain.csproj" />
+    <Project Path="src/HireFlow.Infrastructure/HireFlow.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HireFlow.ArchitectureTests/HireFlow.ArchitectureTests.csproj" />
+    <Project Path="tests/HireFlow.IntegrationTests/HireFlow.IntegrationTests.csproj" />
+    <Project Path="tests/HireFlow.UnitTests/HireFlow.UnitTests.csproj" />
+  </Folder>
+</Solution>
