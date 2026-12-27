@@ -11,8 +11,9 @@ HireFlow is a portfolio-oriented Applicant Tracking System (ATS) covering approv
 - C# / ASP.NET Core 10 Web API, EF Core, ASP.NET Core Identity
 - Angular 22, TypeScript, SCSS, Angular Material (Material installation starts with the UI slices)
 - Microsoft SQL Server; selected parameterized ADO.NET reports
-- xUnit, browser end-to-end tests (Playwright), GitHub Actions, Docker
+- xUnit, browser end-to-end tests (Playwright), GitHub Actions CI
 - Planned: SignalR (optional), Hangfire (optional), MailKit, Serilog, Azure hosting (optional)
+- Not used: Docker/containers — release runs natively/locally against local SQL Server (owner decision, see [ADR-0002](docs/ADR/0002-Implementation-Baseline.md))
 
 ### Verified toolchain (2026-12-27)
 
@@ -23,7 +24,7 @@ HireFlow is a portfolio-oriented Applicant Tracking System (ATS) covering approv
 | Node / npm | 24.19.0 / 12.0.2 (Angular 22.3.2 engines accept `^24.15.0`) |
 | Angular CLI / Angular | 22.3.2 / 22.3.4, unit tests via Vitest + jsdom |
 | SQL Server | Local instances available; EF Core setup and migrations start in Week 2 (HF-202) |
-| Docker | Not installed locally yet; required from HF-1401 / container tasks |
+| Docker | Not used — native local run only (owner decision 2026-12-27) |
 | Git | Initialized on `main`; remote host/visibility pending owner decision |
 
 ## Documentation map
@@ -80,7 +81,7 @@ The backend projects have no business logic yet; Week 2 (HF-201 onward) adds lay
 
 ## Getting started
 
-Prerequisites: .NET SDK 10.0.405 (or compatible 10.0 patch), Node.js 24.15+ with npm, Git, and a local SQL Server instance for Week 2 onward. Docker is optional until the container tasks.
+Prerequisites: .NET SDK 10.0.405 (or compatible 10.0 patch), Node.js 24.15+ with npm, Git, and a local SQL Server instance for Week 2 onward. Docker is not required.
 
 ### Backend
 
@@ -126,4 +127,4 @@ Read [AGENTS.md](AGENTS.md) first. Pick the next unchecked issue in [TODO.md](TO
 
 ## License
 
-Choose a license before public distribution (for example MIT if you wish to permit reuse). No license is granted by this placeholder. This remains a pending project-owner decision recorded in [ADR-0002](docs/ADR/0002-Implementation-Baseline.md); use only your own code and permitted assets.
+No license is currently granted. The project owner has not selected a license; no `LICENSE` file is included and all rights are reserved by default (see [ADR-0002](docs/ADR/0002-Implementation-Baseline.md)). Choose and add a license before any public distribution or reuse. Use only your own code and permitted assets.

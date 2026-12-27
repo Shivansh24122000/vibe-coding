@@ -43,7 +43,7 @@ Status values: Not started · In progress · Blocked · Done.
 
 - [x] **HF-101** Confirm MVP, roles and permission matrix (2h)
   - Done when: single-organization MVP lifecycle, six roles and the permission matrix are reviewed against FRD §2/§7 and the cut list; open decisions (license, PDF library, scanner, SMTP, deployment target, retention, permission-editor scope) are decided or assigned an owner.
-  - Done 2026-12-27: decisions recorded in [ADR-0002](docs/ADR/0002-Implementation-Baseline.md) (toolchain pins, PDFsharp/MigraDoc, ClamAV fail-closed scanner, MailKit SMTP, hosted outbox worker, local/Docker demo target, provisional illustrative retention). License and GitHub remote assigned to the project owner; permission editor kept for now (revisit end of Week 3).
+  - Done 2026-12-27: decisions recorded in [ADR-0002](docs/ADR/0002-Implementation-Baseline.md) (toolchain pins, PDFsharp/MigraDoc, ClamAV fail-closed scanner, MailKit SMTP, hosted outbox worker, **native local demo target — no Docker** per owner decision 2026-12-27, provisional illustrative retention). License remains unselected per owner decision 2026-12-27 (no `LICENSE` file); GitHub remote still pending owner action; permission editor kept for now (revisit end of Week 3).
 - [x] **HF-102** ER and state diagrams (4h)
   - Done when: DatabaseDesign ER diagrams and BusinessRules state machines are checked for consistency (canonical status strings, approval versioning, composite candidate/document FK, index coverage) and any corrections are committed before schema work begins.
   - Done 2026-12-27: reviewed ER diagrams and BR-01–BR-07 state machines against the API catalog and DB dictionary. No blocking contradictions found; implementation clarifications logged below (EvaluationCriteria FK to RoundId, strict `now < deadlineUtc` for apply, request-time expiry checks plus Week 12 worker sweep, audit viewer under FR-14/FR-15). No blocking spec edits required before Week 2; no license/schema-dependent code written yet.
@@ -235,8 +235,8 @@ Status values: Not started · In progress · Blocked · Done.
 
 ### Week 14 — HF-14 Release
 
-- [ ] **HF-1401** Containers and CI (5h)
-  - Done when: UI image serves the production build and reverse-proxies `/api` same-origin; API multi-stage non-root image with health probes; SQL Server private network with persistent volume and no public exposure; private storage volume; separate migration job; images pinned; no sample passwords; GitHub Actions CI runs backend/frontend build, lint, unit, integration (SQL Server service + migrations), E2E, scans and publishes immutable images on tags with pinned actions. (Docker CLI was not detected in the Week 0 environment check — install/verify before this task.)
+- [ ] **HF-1401** Release packaging and CI (5h) — *no containers; Docker is not used (owner decision 2026-12-27, ADR-0002)*
+  - Done when: native local/demo layout documented and scripted (Angular production build served same-origin with `/api` forwarded to the API, API publish output run as a native process with `/health/live` and `/health/ready`, SQL Server and private storage outside the web root, separate migration step, no sample passwords); GitHub Actions CI runs backend/frontend build, lint, unit, integration against a real SQL Server (service container or runner-installed SQL Server) with migrations, E2E, dependency/secret scans, and publishes versioned native release artifacts on tags with pinned actions.
 - [ ] **HF-1402** Deployment and restore (5h)
   - Done when: CI artifact deployed to staging/demo with dedicated migration principal and validated secrets; smoke tests pass (login, jobs, applications, health, permissions); backup → restore to an isolated database rehearsed with measured RTO/RPO (TC-36); retention/deletion rehearsal (TC-37) completed; rollback/runbook verified.
 - [ ] **HF-1403** Docs and screenshots (4h)
@@ -265,7 +265,7 @@ Cut in this order and log each one below. Never cut object authorization, transa
 3. PDF styling (HF-1103) — plain but correct/authorized PDF.
 4. SignalR live updates — use periodic inbox refresh.
 5. Advanced exports (HF-1203) — keep essential reports/CSV only.
-6. Azure deployment (HF-1402) — local Docker/demo remains acceptable.
+6. Azure deployment (HF-1402) — native local/demo run remains acceptable (Docker is not used).
 
 ## Deferral and decision log
 
@@ -278,3 +278,4 @@ Populate as work progresses; do not delete history.
 | 2026-12-27 | HF-103 | GitHub remote host/visibility, push, protected `main`, project board columns and backlog issues from SprintBacklog are pending owner action. Local git init, templates and `.env.example` are done. | No remote configured | Project owner (pending) | Complete HF-103 and Week 1 gate when remote is available. |
 | 2026-12-27 | HF-102 | ER/state review clarifications: (a) `EvaluationCriteria.JobRoundId` maps to `JobInterviewRounds.RoundId`; (b) apply is allowed only while `now < deadlineUtc` (on-deadline rejected per TC-16); (c) expiry is enforced in request-time queries immediately and swept idempotently by the Week 12 worker; (d) audit viewer UI is covered under FR-14/FR-15 admin scope. No blocking contradictions found. | Pre-schema review | Agent | Apply in migrations/handlers/tests (e.g. TC-16, HF-1201). |
 | 2026-12-27 | HF-403 | Permission editor kept as planned; first permitted cut if schedule slips; revisit at end of Week 3. | Pre-approved cut list | Agent | Confirm keep/cut before Week 4. |
+| 2026-12-27 | HF-101 / HF-1401 | Owner decisions received: **no license selected at this time** (no `LICENSE` file; all rights reserved by default); **Docker is not used** — release runs natively/locally against local SQL Server; HF-1401 re-scoped from containers to native release packaging and CI. | Project-owner direction | Project owner | Release gate wording "license set" → documented as owner-deferred until public distribution; see ADR-0002. |

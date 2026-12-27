@@ -34,7 +34,7 @@ Read in this order, as deep as your task requires:
 | Project boundaries, transactions, concurrency, background work | [Architecture](docs/Architecture.md), [ADR-0001](docs/ADR/0001-Architecture.md) |
 | Uploads, tokens, logging, privacy, deployment checklist | [Security](docs/Security.md) |
 | Tests and acceptance evidence | [TestCases](docs/TestCases.md), [SRS](docs/SRS.md) |
-| Local setup, config keys, Docker, CI, release/runbook | [Deployment](docs/Deployment.md) |
+| Local setup, config keys, CI, native release/runbook | [Deployment](docs/Deployment.md) |
 | Requirement → test mapping and review record | [Traceability](docs/Traceability.md) |
 | Explicitly out-of-scope ideas | [FutureEnhancements](docs/FutureEnhancements.md) |
 
@@ -63,7 +63,7 @@ HireFlow/
     src/app/      app.ts, app.html, app.config.ts, app.routes.ts, app.spec.ts; target core/ shared/ layouts/ features/
   database/    (planned)
   docs/        specifications, ImplementationPlan.md, ADR/
-  docker-compose.yml  (planned)
+  scripts/     (planned — native run/release scripts; Docker/containers are not used per ADR-0002)
 ```
 
 Create module folders as the relevant issue needs them. Keep migrations in `HireFlow.Infrastructure`. Do not invent a different architecture without an ADR.
@@ -78,10 +78,10 @@ Create module folders as the relevant issue needs them. Keep migrations in `Hire
 | Auth | Short-lived (10-min) in-memory JWT access token + rotating hashed opaque refresh token in a Secure HttpOnly SameSite cookie; CSRF + Origin checks on refresh/logout |
 | Tests | xUnit 2.9.3 backend tests (3 projects scaffolded, no tests yet); `WebApplicationFactory` integration tests on real SQL Server; Playwright browser E2E; Vitest for Angular unit tests; architecture tests |
 | Background/email | Durable `OutboxMessages` table + hosted-service worker (optionally Hangfire, **never both**); MailKit SMTP adapter; optional SignalR (cut-first) |
-| Logging/ops | Serilog structured logs with trace/correlation IDs; `/health/live` and `/health/ready`; GitHub Actions; Docker later; Azure optional |
-| Pin | .NET SDK via `global.json`; NuGet versions; `dotnet-ef` as local tool; Node/npm lockfile; container image digests |
+| Logging/ops | Serilog structured logs with trace/correlation IDs; `/health/live` and `/health/ready`; GitHub Actions CI; native local/demo release (no Docker); Azure optional/cut |
+| Pin | .NET SDK via `global.json`; NuGet versions; `dotnet-ef` as local tool; Node/npm lockfile; release artifacts are the published native build outputs |
 
-Environment snapshot (2026-12-27): .NET SDK 10.0.405, Node v24.19.0, npm 12.0.2, Git 2.55.0; SQL Server instances running locally (`MSSQLSERVER`, `MSSQL$SQLEXPRESS`, `MSSQL$SQLEXPRESS01`, `MSSQLLocalDB`); **Docker CLI not detected**; global `dotnet ef` not installed. Angular 22.3.2 engines accept Node 24.19.0; toolchain and provider pins are recorded in [ADR-0002](docs/ADR/0002-Implementation-Baseline.md). Use trusted development certificates — never disable TLS validation. Never commit secrets, connection strings or real applicant data; use user-secrets/environment variables and `.env.example` placeholders only.
+Environment snapshot (2026-12-27): .NET SDK 10.0.405, Node v24.19.0, npm 12.0.2, Git 2.55.0; SQL Server instances running locally (`MSSQLSERVER`, `MSSQL$SQLEXPRESS`, `MSSQL$SQLEXPRESS01`, `MSSQLLocalDB`); **Docker CLI not detected and not used** (project-owner decision 2026-12-27 — native local run against local SQL Server); global `dotnet ef` not installed. Angular 22.3.2 engines accept Node 24.19.0; toolchain and provider pins are recorded in [ADR-0002](docs/ADR/0002-Implementation-Baseline.md). License: project owner has not selected one; no `LICENSE` file is present — do not add one without owner approval. Use trusted development certificates — never disable TLS validation. Never commit secrets, connection strings or real applicant data; use user-secrets/environment variables and `.env.example` placeholders only.
 
 Current verified commands (update this list when scripts change):
 
@@ -159,7 +159,7 @@ Transitions are defined authoritatively in [BusinessRules](docs/BusinessRules.md
 ## 8. Testing and evidence
 
 - **Unit tests:** domain state machines, validation, weighted ratings and calculations. Aim for ≥80% domain branch coverage; coverage does not replace scenario tests.
-- **Integration tests:** `WebApplicationFactory` + isolated **real SQL Server** database/container. Do not use EF InMemory for constraints, transactions or rowversion. Cover permissions/resource scope, negative cases, concurrency, rollback/outbox atomicity, ETag 412/428 and pagination/sort injection.
+- **Integration tests:** `WebApplicationFactory` + isolated **real SQL Server** database (local SQL Server instance locally; CI SQL Server service/instance). Do not use EF InMemory for constraints, transactions or rowversion. Cover permissions/resource scope, negative cases, concurrency, rollback/outbox atomicity, ETag 412/428 and pagination/sort injection.
 - **E2E:** Playwright fixtures per test with isolated seed data; complete happy path and role navigation; fake clock and synthetic PDF fixture; never wait real days.
 - **Test doubles:** injected clock for expiry, fake SMTP transport, test storage/scanner doubles. Production code must still fail closed for uploads.
 - **Test roles** from [TestCases](docs/TestCases.md): M1 (manager, IT), M2 (manager, Sales), H1 (HR Head), R1 (assigned IT recruiter), R2 (unrelated recruiter), I1/I2 (panel), C1/C2 (candidates), A1 (admin). Use synthetic data only.
