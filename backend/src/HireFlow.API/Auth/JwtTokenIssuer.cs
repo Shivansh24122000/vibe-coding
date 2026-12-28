@@ -9,14 +9,14 @@ using Microsoft.IdentityModel.Tokens;
 namespace HireFlow.API.Auth;
 
 /// <summary>
-/// Issues short-lived HMAC-signed JWT access tokens. Tokens are returned only in response bodies
-/// and never persisted or logged. Refresh/revocation cookie support is added in HF-302.
+/// Issues short-lived HMAC-signed JWT access tokens bound to a refresh-token family session.
+/// Tokens are returned only in response bodies and never persisted or logged.
 /// </summary>
 public sealed class JwtTokenIssuer(IOptions<AuthOptions> options, TimeProvider timeProvider)
 {
     private readonly AuthOptions _options = options.Value;
 
-    public IssuedAccessToken Issue(AuthenticatedAccount account)
+    public IssuedAccessToken Issue(AuthenticatedAccount account, Guid sessionId)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var expiresAtUtc = now.AddMinutes(_options.AccessMinutes);
@@ -26,6 +26,7 @@ public sealed class JwtTokenIssuer(IOptions<AuthOptions> options, TimeProvider t
         identity.AddClaim(new Claim(AuthClaims.Email, account.Email));
         identity.AddClaim(new Claim(AuthClaims.Name, account.DisplayName));
         identity.AddClaim(new Claim(AuthClaims.SecurityStamp, account.SecurityStamp));
+        identity.AddClaim(new Claim(AuthClaims.SessionId, sessionId.ToString()));
         foreach (var role in account.Roles)
         {
             identity.AddClaim(new Claim(AuthClaims.Role, role));

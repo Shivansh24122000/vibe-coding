@@ -13,6 +13,7 @@ public sealed class AccountService(
     HireFlowDbContext database,
     UserManager<HireFlowUser> users,
     IEmailSender emailSender,
+    IAuthSessionService sessions,
     ILogger<AccountService> logger) : IAccountService
 {
     public const string CandidateRole = "Candidate";
@@ -142,6 +143,8 @@ public sealed class AccountService(
         {
             throw new InvalidOperationException("The account could not be unlocked after a password reset.");
         }
+
+        await sessions.RevokeAllForUserAsync(user.Id, CancellationToken.None);
     }
 
     public async Task ChangePasswordAsync(
@@ -159,6 +162,7 @@ public sealed class AccountService(
         var result = await users.ChangePasswordAsync(user, currentPassword, newPassword);
         if (result.Succeeded)
         {
+            await sessions.RevokeAllForUserAsync(user.Id, CancellationToken.None);
             return;
         }
 

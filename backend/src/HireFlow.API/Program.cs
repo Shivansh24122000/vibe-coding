@@ -50,6 +50,7 @@ builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IEmailSender, VerificationEmailSender>();
 builder.Services.AddSingleton<JwtTokenIssuer>();
+builder.Services.AddSingleton<AuthCookieService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -78,7 +79,10 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             {
                 var subject = context.Principal?.FindFirst(AuthClaims.UserId)?.Value;
                 var securityStamp = context.Principal?.FindFirst(AuthClaims.SecurityStamp)?.Value;
-                if (!Guid.TryParse(subject, out var userId) || string.IsNullOrWhiteSpace(securityStamp))
+                var session = context.Principal?.FindFirst(AuthClaims.SessionId)?.Value;
+                if (!Guid.TryParse(subject, out var userId)
+                    || string.IsNullOrWhiteSpace(securityStamp)
+                    || !Guid.TryParse(session, out var familyId))
                 {
                     context.Fail("Invalid access token claims.");
                     return;
@@ -91,8 +95,19 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
                     .Select(user => new { user.IsActive, user.EmailConfirmed, user.SecurityStamp })
                     .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
 
-                if (account is not { IsActive: true, EmailConfirmed: true }
-                    || !string.Equals(account.SecurityStamp, securityStamp, StringComparison.Ordinal))
+                var now = context.HttpContext.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
+                var sessionActive = account is { IsActive: true, EmailConfirmed: true }
+                    && string.Equals(account.SecurityStamp, securityStamp, StringComparison.Ordinal)
+                    && await database.RefreshTokens
+                        .AsNoTracking()
+                        .AnyAsync(
+                            token => token.UserId == userId
+                                && token.FamilyId == familyId
+                                && token.RevokedAtUtc == null
+                                && token.ExpiresAtUtc > now,
+                            context.HttpContext.RequestAborted);
+
+                if (!sessionActive)
                 {
                     context.Fail("The account is disabled or the session is no longer valid.");
                 }

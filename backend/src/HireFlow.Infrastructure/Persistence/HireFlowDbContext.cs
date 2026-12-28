@@ -22,6 +22,8 @@ public sealed class HireFlowDbContext : IdentityDbContext<HireFlowUser, Identity
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         // DatabaseDesign §1: all UTC timestamps are datetime2(7), amounts are decimal(19,4).

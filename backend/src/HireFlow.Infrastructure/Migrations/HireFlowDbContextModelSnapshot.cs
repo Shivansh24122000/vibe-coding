@@ -285,6 +285,61 @@ namespace HireFlow.Infrastructure.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("HireFlow.Infrastructure.Identity.RefreshToken", b =>
+                {
+                    b.Property<Guid>("TokenId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(7)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<byte[]>("CsrfTokenHash")
+                        .IsRequired()
+                        .HasColumnType("binary(32)");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ReplacedByTokenId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("binary(32)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("TokenId");
+
+                    b.HasIndex("ReplacedByTokenId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_RefreshTokens_TokenHash");
+
+                    b.HasIndex("FamilyId", "ExpiresAtUtc")
+                        .HasDatabaseName("IX_RefreshTokens_Family_Expires");
+
+                    b.HasIndex("UserId", "FamilyId")
+                        .HasDatabaseName("IX_RefreshTokens_User_Family");
+
+                    b.ToTable("RefreshTokens", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RefreshTokens_CsrfHashLength", "DATALENGTH([CsrfTokenHash]) = 32");
+
+                            t.HasCheckConstraint("CK_RefreshTokens_HashLength", "DATALENGTH([TokenHash]) = 32");
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
                 {
                     b.Property<Guid>("Id")
@@ -440,6 +495,20 @@ namespace HireFlow.Infrastructure.Migrations
                     b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
                         .WithOne()
                         .HasForeignKey("HireFlow.Domain.Candidates.CandidateProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("HireFlow.Infrastructure.Identity.RefreshToken", b =>
+                {
+                    b.HasOne("HireFlow.Infrastructure.Identity.RefreshToken", null)
+                        .WithMany()
+                        .HasForeignKey("ReplacedByTokenId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

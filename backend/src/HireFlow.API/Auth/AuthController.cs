@@ -14,7 +14,11 @@ namespace HireFlow.API.Auth;
 [ApiController]
 [Route("api/v1/auth")]
 [RequestSizeLimit(8192)]
-public sealed class AuthController(IAccountService accounts, JwtTokenIssuer tokens) : ControllerBase
+public sealed class AuthController(
+    IAccountService accounts,
+    IAuthSessionService sessions,
+    JwtTokenIssuer tokens,
+    AuthCookieService cookies) : ControllerBase
 {
     [AllowAnonymous]
     [EnableRateLimiting(AuthRateLimitPolicies.Auth)]
@@ -43,7 +47,9 @@ public sealed class AuthController(IAccountService accounts, JwtTokenIssuer toke
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken cancellationToken)
     {
         var account = await accounts.AuthenticateAsync(request.Email.Trim(), request.Password, cancellationToken);
-        var token = tokens.Issue(account);
+        var session = await sessions.CreateSessionAsync(account, cancellationToken);
+        var token = tokens.Issue(account, session.FamilyId);
+        cookies.SetSessionCookies(Response, session);
         return Ok(new
         {
             accessToken = token.AccessToken,
@@ -55,6 +61,52 @@ public sealed class AuthController(IAccountService accounts, JwtTokenIssuer toke
                 roles = account.Roles,
             },
         });
+    }
+
+    [AllowAnonymous]
+    [EnableRateLimiting(AuthRateLimitPolicies.Auth)]
+    [HttpPost("refresh")]
+    public async Task<IActionResult> Refresh(CancellationToken cancellationToken)
+    {
+        cookies.ValidateOrigin(Request);
+        var csrf = cookies.ValidateCsrfPair(Request);
+        var refreshToken = cookies.RefreshCookie(Request);
+        if (refreshToken is null)
+        {
+            throw new UnauthorizedAppException(
+                "The refresh session is invalid or has expired.", "INVALID_REFRESH_TOKEN");
+        }
+
+        RotatedSession rotated;
+        try
+        {
+            rotated = await sessions.RotateAsync(refreshToken, csrf, cancellationToken);
+        }
+        catch (AppException exception) when (exception.StatusCode == StatusCodes.Status401Unauthorized)
+        {
+            cookies.ClearSessionCookies(Response);
+            throw;
+        }
+
+        var token = tokens.Issue(rotated.Account, rotated.FamilyId);
+        cookies.SetSessionCookies(Response, rotated);
+        return Ok(new
+        {
+            accessToken = token.AccessToken,
+            expiresIn = token.ExpiresIn,
+        });
+    }
+
+    [AllowAnonymous]
+    [EnableRateLimiting(AuthRateLimitPolicies.Auth)]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
+    {
+        cookies.ValidateOrigin(Request);
+        var csrf = cookies.ValidateCsrfPair(Request);
+        await sessions.RevokeAsync(cookies.RefreshCookie(Request), csrf, cancellationToken);
+        cookies.ClearSessionCookies(Response);
+        return NoContent();
     }
 
     [AllowAnonymous]
@@ -74,6 +126,7 @@ public sealed class AuthController(IAccountService accounts, JwtTokenIssuer toke
     {
         var token = DecodeToken(request.Token, "INVALID_PASSWORD_RESET", "The password reset request is invalid or has expired.");
         await accounts.ResetPasswordAsync(request.UserId, token, request.NewPassword, cancellationToken);
+        cookies.ClearSessionCookies(Response);
         return NoContent();
     }
 
@@ -84,6 +137,7 @@ public sealed class AuthController(IAccountService accounts, JwtTokenIssuer toke
     {
         var userId = ResolveUserId();
         await accounts.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword, cancellationToken);
+        cookies.ClearSessionCookies(Response);
         return NoContent();
     }
 

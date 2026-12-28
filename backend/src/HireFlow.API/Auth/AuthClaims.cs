@@ -12,6 +12,7 @@ public static class AuthClaims
     public const string Name = "name";
     public const string Role = "role";
     public const string SecurityStamp = "sstamp";
+    public const string SessionId = "sid";
 }
 
 /// <summary>Named rate-limit policies applied to anonymous and authenticated auth endpoints.</summary>

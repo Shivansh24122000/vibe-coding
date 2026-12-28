@@ -1,4 +1,6 @@
+using HireFlow.Application.Auth;
 using HireFlow.Application.Common.Interfaces;
+using HireFlow.Infrastructure.Identity;
 using HireFlow.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -27,9 +29,13 @@ public static class DependencyInjection
                 sql => sql.MigrationsAssembly(typeof(HireFlowDbContext).Assembly.FullName));
         });
 
+        services.AddOptions<RefreshTokenOptions>()
+            .Bind(configuration.GetSection(RefreshTokenOptions.SectionName));
+
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IOutboxWriter, OutboxWriter>();
         services.AddScoped<IAuditLogWriter, AuditLogWriter>();
+        services.AddScoped<IAuthSessionService, RefreshTokenService>();
 
         return services;
     }
