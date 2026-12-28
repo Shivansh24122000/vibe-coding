@@ -1,4 +1,5 @@
 using HireFlow.Application.Auth;
+using HireFlow.Application.Authorization;
 using HireFlow.Application.Common.Exceptions;
 using HireFlow.Domain.Candidates;
 using HireFlow.Infrastructure.Persistence;
@@ -217,21 +218,75 @@ public sealed class AccountService(
             await users.ResetAccessFailedCountAsync(user);
         }
 
-        var roles = await users.GetRolesAsync(user);
-        var displayName = await database.Set<CandidateProfile>()
-            .AsNoTracking()
-            .Where(profile => profile.UserId == user.Id)
-            .Select(profile => profile.FullName)
-            .SingleOrDefaultAsync(cancellationToken)
-            ?? user.Email
-            ?? string.Empty;
-
-        return new AuthenticatedAccount(
+        return await BuildAccountAsync(
             user.Id,
             user.Email ?? email,
+            user.SecurityStamp ?? throw new InvalidOperationException("The account has no security stamp."),
+            cancellationToken);
+    }
+
+    public async Task<AuthenticatedAccount?> GetActiveAccountAsync(
+        Guid userId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var user = await database.Users
+            .AsNoTracking()
+            .Where(account => account.Id == userId)
+            .Select(account => new
+            {
+                account.Id,
+                account.Email,
+                account.IsActive,
+                account.EmailConfirmed,
+                account.SecurityStamp,
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (user is not { IsActive: true, EmailConfirmed: true }
+            || string.IsNullOrWhiteSpace(user.Email)
+            || string.IsNullOrWhiteSpace(user.SecurityStamp))
+        {
+            return null;
+        }
+
+        return await BuildAccountAsync(user.Id, user.Email, user.SecurityStamp, cancellationToken);
+    }
+
+    private async Task<AuthenticatedAccount> BuildAccountAsync(
+        Guid userId, string email, string securityStamp, CancellationToken cancellationToken)
+    {
+        var roles = await (
+                from userRole in database.UserRoles
+                join role in database.Roles on userRole.RoleId equals role.Id
+                where userRole.UserId == userId
+                select role.Name!)
+            .ToArrayAsync(cancellationToken);
+        Array.Sort(roles, StringComparer.Ordinal);
+
+        var permissions = await (
+                from userRole in database.UserRoles
+                join mapping in database.RolePermissions on userRole.RoleId equals mapping.RoleId
+                join permission in database.Permissions on mapping.PermissionId equals permission.PermissionId
+                where userRole.UserId == userId && permission.IsActive
+                select permission.Code)
+            .Distinct()
+            .ToArrayAsync(cancellationToken);
+        Array.Sort(permissions, StringComparer.Ordinal);
+
+        var displayName = await database.Set<CandidateProfile>()
+            .AsNoTracking()
+            .Where(profile => profile.UserId == userId)
+            .Select(profile => profile.FullName)
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? email;
+
+        return new AuthenticatedAccount(
+            userId,
+            email,
             displayName,
-            roles.ToArray(),
-            user.SecurityStamp ?? throw new InvalidOperationException("The account has no security stamp."));
+            roles,
+            permissions,
+            securityStamp);
     }
 
     private static void ValidateFullName(string fullName)

@@ -214,6 +214,463 @@ namespace HireFlow.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HireFlow.Infrastructure.Authorization.Permission", b =>
+                {
+                    b.Property<int>("PermissionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.HasKey("PermissionId");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_Permissions_Code");
+
+                    b.ToTable("Permissions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            PermissionId = 1,
+                            Code = "Users.Read",
+                            Description = "Read internal user accounts.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 2,
+                            Code = "Users.Manage",
+                            Description = "Create, update, activate and deactivate internal user accounts.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 3,
+                            Code = "Roles.Manage",
+                            Description = "View the permission catalog and manage role-permission mappings.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 4,
+                            Code = "Masters.Read",
+                            Description = "Read master data values.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 5,
+                            Code = "Masters.Manage",
+                            Description = "Create and update master data values.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 6,
+                            Code = "Requisition.Read",
+                            Description = "Read hiring requisitions within assigned scope.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 7,
+                            Code = "Requisition.Create",
+                            Description = "Create and submit department hiring requisitions.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 8,
+                            Code = "Requisition.Approve",
+                            Description = "Approve, return or reject hiring requisitions.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 9,
+                            Code = "Job.Read",
+                            Description = "Read job openings within assigned scope.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 10,
+                            Code = "Job.Manage",
+                            Description = "Create, publish, hold, resume, close and cancel assigned jobs.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 11,
+                            Code = "Application.Apply",
+                            Description = "Apply for published jobs and manage own applications.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 12,
+                            Code = "Application.Read",
+                            Description = "Read applications within assigned scope.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 13,
+                            Code = "Application.Screen",
+                            Description = "Screen, shortlist and reject applications for assigned jobs.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 14,
+                            Code = "Application.Select",
+                            Description = "Select a candidate for a department.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 15,
+                            Code = "Interview.Schedule",
+                            Description = "Schedule and manage interviews for assigned applications.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 16,
+                            Code = "Interview.Confirm",
+                            Description = "Confirm attendance for own scheduled interview.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 17,
+                            Code = "Interview.Evaluate",
+                            Description = "Submit evaluations for assigned interview panel.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 18,
+                            Code = "Offer.Prepare",
+                            Description = "Prepare and release offers for assigned applications.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 19,
+                            Code = "Offer.CompensationRead",
+                            Description = "Read offer compensation within authorized scope.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 20,
+                            Code = "Offer.Approve",
+                            Description = "Approve, return or reject offers.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 21,
+                            Code = "Offer.Accept",
+                            Description = "Accept or decline own released offer.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 22,
+                            Code = "CandidateDocument.Read",
+                            Description = "Download candidate documents within authorized scope.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 23,
+                            Code = "Report.Read",
+                            Description = "Read recruitment reports within authorized scope.",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            PermissionId = 24,
+                            Code = "Audit.Read",
+                            Description = "Read audit logs within authorized scope.",
+                            IsActive = true
+                        });
+                });
+
+            modelBuilder.Entity("HireFlow.Infrastructure.Authorization.RolePermission", b =>
+                {
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("PermissionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("RoleId", "PermissionId");
+
+                    b.HasIndex("PermissionId");
+
+                    b.ToTable("RolePermissions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            RoleId = new Guid("1f3bfc63-9199-4258-a2d0-43aa735cba37"),
+                            PermissionId = 11
+                        },
+                        new
+                        {
+                            RoleId = new Guid("1f3bfc63-9199-4258-a2d0-43aa735cba37"),
+                            PermissionId = 16
+                        },
+                        new
+                        {
+                            RoleId = new Guid("1f3bfc63-9199-4258-a2d0-43aa735cba37"),
+                            PermissionId = 21
+                        },
+                        new
+                        {
+                            RoleId = new Guid("1f3bfc63-9199-4258-a2d0-43aa735cba37"),
+                            PermissionId = 22
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2e8c9b1a-6d43-4a7e-b5f2-3b8e4c9d4d04"),
+                            PermissionId = 1
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2e8c9b1a-6d43-4a7e-b5f2-3b8e4c9d4d04"),
+                            PermissionId = 4
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2e8c9b1a-6d43-4a7e-b5f2-3b8e4c9d4d04"),
+                            PermissionId = 6
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2e8c9b1a-6d43-4a7e-b5f2-3b8e4c9d4d04"),
+                            PermissionId = 7
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2e8c9b1a-6d43-4a7e-b5f2-3b8e4c9d4d04"),
+                            PermissionId = 9
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2e8c9b1a-6d43-4a7e-b5f2-3b8e4c9d4d04"),
+                            PermissionId = 12
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2e8c9b1a-6d43-4a7e-b5f2-3b8e4c9d4d04"),
+                            PermissionId = 14
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2e8c9b1a-6d43-4a7e-b5f2-3b8e4c9d4d04"),
+                            PermissionId = 17
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2e8c9b1a-6d43-4a7e-b5f2-3b8e4c9d4d04"),
+                            PermissionId = 22
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2e8c9b1a-6d43-4a7e-b5f2-3b8e4c9d4d04"),
+                            PermissionId = 23
+                        },
+                        new
+                        {
+                            RoleId = new Guid("4b9d5d0c-2d61-42f8-a9d4-1f6c2a7b2b02"),
+                            PermissionId = 1
+                        },
+                        new
+                        {
+                            RoleId = new Guid("4b9d5d0c-2d61-42f8-a9d4-1f6c2a7b2b02"),
+                            PermissionId = 4
+                        },
+                        new
+                        {
+                            RoleId = new Guid("4b9d5d0c-2d61-42f8-a9d4-1f6c2a7b2b02"),
+                            PermissionId = 6
+                        },
+                        new
+                        {
+                            RoleId = new Guid("4b9d5d0c-2d61-42f8-a9d4-1f6c2a7b2b02"),
+                            PermissionId = 8
+                        },
+                        new
+                        {
+                            RoleId = new Guid("4b9d5d0c-2d61-42f8-a9d4-1f6c2a7b2b02"),
+                            PermissionId = 9
+                        },
+                        new
+                        {
+                            RoleId = new Guid("4b9d5d0c-2d61-42f8-a9d4-1f6c2a7b2b02"),
+                            PermissionId = 12
+                        },
+                        new
+                        {
+                            RoleId = new Guid("4b9d5d0c-2d61-42f8-a9d4-1f6c2a7b2b02"),
+                            PermissionId = 19
+                        },
+                        new
+                        {
+                            RoleId = new Guid("4b9d5d0c-2d61-42f8-a9d4-1f6c2a7b2b02"),
+                            PermissionId = 20
+                        },
+                        new
+                        {
+                            RoleId = new Guid("4b9d5d0c-2d61-42f8-a9d4-1f6c2a7b2b02"),
+                            PermissionId = 23
+                        },
+                        new
+                        {
+                            RoleId = new Guid("4b9d5d0c-2d61-42f8-a9d4-1f6c2a7b2b02"),
+                            PermissionId = 24
+                        },
+                        new
+                        {
+                            RoleId = new Guid("8f2f4f3b-7a31-4f3e-9d55-0f8c1b6a1a01"),
+                            PermissionId = 1
+                        },
+                        new
+                        {
+                            RoleId = new Guid("8f2f4f3b-7a31-4f3e-9d55-0f8c1b6a1a01"),
+                            PermissionId = 2
+                        },
+                        new
+                        {
+                            RoleId = new Guid("8f2f4f3b-7a31-4f3e-9d55-0f8c1b6a1a01"),
+                            PermissionId = 3
+                        },
+                        new
+                        {
+                            RoleId = new Guid("8f2f4f3b-7a31-4f3e-9d55-0f8c1b6a1a01"),
+                            PermissionId = 4
+                        },
+                        new
+                        {
+                            RoleId = new Guid("8f2f4f3b-7a31-4f3e-9d55-0f8c1b6a1a01"),
+                            PermissionId = 5
+                        },
+                        new
+                        {
+                            RoleId = new Guid("8f2f4f3b-7a31-4f3e-9d55-0f8c1b6a1a01"),
+                            PermissionId = 23
+                        },
+                        new
+                        {
+                            RoleId = new Guid("8f2f4f3b-7a31-4f3e-9d55-0f8c1b6a1a01"),
+                            PermissionId = 24
+                        },
+                        new
+                        {
+                            RoleId = new Guid("9a1d2c3e-4f54-4b8a-8c63-4c9f5d0e5e05"),
+                            PermissionId = 12
+                        },
+                        new
+                        {
+                            RoleId = new Guid("9a1d2c3e-4f54-4b8a-8c63-4c9f5d0e5e05"),
+                            PermissionId = 17
+                        },
+                        new
+                        {
+                            RoleId = new Guid("9a1d2c3e-4f54-4b8a-8c63-4c9f5d0e5e05"),
+                            PermissionId = 22
+                        },
+                        new
+                        {
+                            RoleId = new Guid("9a1d2c3e-4f54-4b8a-8c63-4c9f5d0e5e05"),
+                            PermissionId = 23
+                        },
+                        new
+                        {
+                            RoleId = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            PermissionId = 1
+                        },
+                        new
+                        {
+                            RoleId = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            PermissionId = 4
+                        },
+                        new
+                        {
+                            RoleId = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            PermissionId = 6
+                        },
+                        new
+                        {
+                            RoleId = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            PermissionId = 9
+                        },
+                        new
+                        {
+                            RoleId = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            PermissionId = 10
+                        },
+                        new
+                        {
+                            RoleId = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            PermissionId = 12
+                        },
+                        new
+                        {
+                            RoleId = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            PermissionId = 13
+                        },
+                        new
+                        {
+                            RoleId = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            PermissionId = 15
+                        },
+                        new
+                        {
+                            RoleId = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            PermissionId = 17
+                        },
+                        new
+                        {
+                            RoleId = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            PermissionId = 18
+                        },
+                        new
+                        {
+                            RoleId = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            PermissionId = 19
+                        },
+                        new
+                        {
+                            RoleId = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            PermissionId = 22
+                        },
+                        new
+                        {
+                            RoleId = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            PermissionId = 23
+                        });
+                });
+
             modelBuilder.Entity("HireFlow.Infrastructure.Identity.HireFlowUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -370,6 +827,41 @@ namespace HireFlow.Infrastructure.Migrations
                     b.HasData(
                         new
                         {
+                            Id = new Guid("8f2f4f3b-7a31-4f3e-9d55-0f8c1b6a1a01"),
+                            ConcurrencyStamp = "b1a2c3d4-0001-4000-8000-000000000001",
+                            Name = "Admin",
+                            NormalizedName = "ADMIN"
+                        },
+                        new
+                        {
+                            Id = new Guid("4b9d5d0c-2d61-42f8-a9d4-1f6c2a7b2b02"),
+                            ConcurrencyStamp = "b1a2c3d4-0002-4000-8000-000000000002",
+                            Name = "HR Head",
+                            NormalizedName = "HR HEAD"
+                        },
+                        new
+                        {
+                            Id = new Guid("c7a6e5f4-1b92-4c3d-8e21-2a7d3b8c3c03"),
+                            ConcurrencyStamp = "b1a2c3d4-0003-4000-8000-000000000003",
+                            Name = "Recruiter",
+                            NormalizedName = "RECRUITER"
+                        },
+                        new
+                        {
+                            Id = new Guid("2e8c9b1a-6d43-4a7e-b5f2-3b8e4c9d4d04"),
+                            ConcurrencyStamp = "b1a2c3d4-0004-4000-8000-000000000004",
+                            Name = "Manager",
+                            NormalizedName = "MANAGER"
+                        },
+                        new
+                        {
+                            Id = new Guid("9a1d2c3e-4f54-4b8a-8c63-4c9f5d0e5e05"),
+                            ConcurrencyStamp = "b1a2c3d4-0005-4000-8000-000000000005",
+                            Name = "Interviewer",
+                            NormalizedName = "INTERVIEWER"
+                        },
+                        new
+                        {
                             Id = new Guid("1f3bfc63-9199-4258-a2d0-43aa735cba37"),
                             ConcurrencyStamp = "ac785ec8-1221-48bc-90d3-f23286d10f85",
                             Name = "Candidate",
@@ -497,6 +989,23 @@ namespace HireFlow.Infrastructure.Migrations
                         .HasForeignKey("HireFlow.Domain.Candidates.CandidateProfile", "UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("HireFlow.Infrastructure.Authorization.RolePermission", b =>
+                {
+                    b.HasOne("HireFlow.Infrastructure.Authorization.Permission", "Permission")
+                        .WithMany()
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Permission");
                 });
 
             modelBuilder.Entity("HireFlow.Infrastructure.Identity.RefreshToken", b =>

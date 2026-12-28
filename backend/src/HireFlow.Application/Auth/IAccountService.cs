@@ -41,6 +41,14 @@ public interface IAccountService
         string email,
         string password,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the current active, email-confirmed account with its roles, permissions and
+    /// skeleton scope facts for /auth/me. Returns null when the account is unavailable.
+    /// </summary>
+    Task<AuthenticatedAccount?> GetActiveAccountAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed record AuthenticatedAccount(
@@ -48,4 +56,5 @@ public sealed record AuthenticatedAccount(
     string Email,
     string DisplayName,
     IReadOnlyList<string> Roles,
+    IReadOnlyList<string> Permissions,
     string SecurityStamp);

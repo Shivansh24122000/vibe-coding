@@ -2,7 +2,10 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using HireFlow.API.Auth;
+using HireFlow.API.Authorization;
 using HireFlow.Application.Auth;
+using HireFlow.Application.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using HireFlow.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -115,6 +118,16 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         };
     });
 
+builder.Services.AddAuthorization(options =>
+{
+    // Default deny: endpoints are protected unless they explicitly opt into [AllowAnonymous].
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+builder.Services.AddSingleton<IAuthorizationHandler, ScopedResourceAuthorizationHandler>();
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -199,7 +212,7 @@ app.UseStatusCodePages(async statusCodeContext =>
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
@@ -209,6 +222,18 @@ if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"
 
 app.UseRouting();
 app.UseRateLimiter();
+app.Use(async (context, next) =>
+{
+    if (context.GetEndpoint() is null)
+    {
+        // Default-deny fallback authorization applies to mapped endpoints; unmatched routes stay
+        // 404 so status code pages can return their Problem Details response.
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+
+    await next();
+});
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -216,12 +241,12 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false,
     ResponseWriter = WriteHealthResponseAsync,
-});
+}).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = registration => registration.Tags.Contains("ready"),
     ResponseWriter = WriteHealthResponseAsync,
-});
+}).AllowAnonymous();
 
 app.MapControllers();
 

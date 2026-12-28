@@ -1,3 +1,258 @@
 import { Routes } from '@angular/router';
+import {
+  authGuard,
+  candidateGuard,
+  guestGuard,
+  permissionGuard,
+  staffGuard,
+} from './core/auth/auth.guards';
+import { PermissionCodes } from './core/auth/permissions';
 
-export const routes: Routes = [];
+const placeholders = () => import('./features/shared/coming-soon').then((m) => m.ComingSoon);
+
+/**
+ * Top-level feature shells are lazy-loaded under /careers, /auth, /candidate and /staff.
+ * Guards are a usability boundary only; the API enforces authentication, permission and
+ * resource scope on every request.
+ */
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'careers' },
+  {
+    path: 'careers',
+    loadComponent: () => import('./layouts/public-layout').then((m) => m.PublicLayout),
+    children: [
+      {
+        path: '',
+        title: 'Careers — HireFlow',
+        loadComponent: () =>
+          import('./features/careers/careers-home').then((m) => m.CareersHome),
+      },
+      {
+        path: 'jobs',
+        title: 'Open jobs — HireFlow',
+        loadComponent: () =>
+          import('./features/careers/job-search').then((m) => m.JobSearch),
+      },
+    ],
+  },
+  {
+    path: 'auth',
+    loadComponent: () => import('./layouts/public-layout').then((m) => m.PublicLayout),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'login' },
+      {
+        path: 'login',
+        title: 'Sign in — HireFlow',
+        canActivate: [guestGuard],
+        loadComponent: () => import('./features/auth/login').then((m) => m.Login),
+      },
+      {
+        path: 'register',
+        title: 'Create account — HireFlow',
+        canActivate: [guestGuard],
+        loadComponent: () => import('./features/auth/register').then((m) => m.Register),
+      },
+    ],
+  },
+  {
+    path: 'candidate',
+    canActivate: [candidateGuard],
+    loadComponent: () => import('./layouts/candidate-layout').then((m) => m.CandidateLayout),
+    children: [
+      {
+        path: '',
+        title: 'Candidate portal — HireFlow',
+        loadComponent: () =>
+          import('./features/candidate/candidate-portal').then((m) => m.CandidatePortal),
+      },
+      {
+        path: 'applications',
+        title: 'My applications — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.ApplicationApply)],
+        loadComponent: placeholders,
+        data: {
+          title: 'My applications',
+          description: 'Your job applications and their progress will appear here.',
+        },
+      },
+      {
+        path: 'interviews',
+        title: 'My interviews — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.InterviewConfirm)],
+        loadComponent: placeholders,
+        data: {
+          title: 'My interviews',
+          description: 'Scheduled interviews and confirmation actions will appear here.',
+        },
+      },
+      {
+        path: 'offers',
+        title: 'My offers — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.OfferAccept)],
+        loadComponent: placeholders,
+        data: {
+          title: 'My offers',
+          description: 'Released offers you can review, accept or decline will appear here.',
+        },
+      },
+      {
+        path: 'profile',
+        title: 'Profile & documents — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.CandidateDocumentRead)],
+        loadComponent: placeholders,
+        data: {
+          title: 'Profile & documents',
+          description: 'Your candidate profile and resume versions will appear here.',
+        },
+      },
+    ],
+  },
+  {
+    path: 'staff',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./layouts/staff-layout').then((m) => m.StaffLayout),
+    children: [
+      {
+        path: '',
+        title: 'Staff dashboard — HireFlow',
+        loadComponent: () =>
+          import('./features/staff/staff-dashboard').then((m) => m.StaffDashboard),
+      },
+      {
+        path: 'requisitions',
+        title: 'Requisitions — HireFlow',
+        canActivate: [
+          permissionGuard([
+            PermissionCodes.RequisitionRead,
+            PermissionCodes.RequisitionCreate,
+            PermissionCodes.RequisitionApprove,
+          ]),
+        ],
+        loadComponent: placeholders,
+        data: {
+          title: 'Requisitions',
+          description: 'Department hiring requisitions and approvals will appear here.',
+        },
+      },
+      {
+        path: 'jobs',
+        title: 'Jobs — HireFlow',
+        canActivate: [permissionGuard([PermissionCodes.JobRead, PermissionCodes.JobManage])],
+        loadComponent: placeholders,
+        data: {
+          title: 'Jobs',
+          description: 'Job openings, publishing and allocations will appear here.',
+        },
+      },
+      {
+        path: 'applications',
+        title: 'Applications — HireFlow',
+        canActivate: [
+          permissionGuard([
+            PermissionCodes.ApplicationRead,
+            PermissionCodes.ApplicationScreen,
+            PermissionCodes.ApplicationSelect,
+          ]),
+        ],
+        loadComponent: placeholders,
+        data: {
+          title: 'Applications',
+          description: 'Screening, shortlisting and candidate selection will appear here.',
+        },
+      },
+      {
+        path: 'interviews',
+        title: 'Interviews — HireFlow',
+        canActivate: [
+          permissionGuard([
+            PermissionCodes.InterviewSchedule,
+            PermissionCodes.InterviewEvaluate,
+            PermissionCodes.ApplicationRead,
+          ]),
+        ],
+        loadComponent: placeholders,
+        data: {
+          title: 'Interviews',
+          description: 'Interview scheduling, panels and evaluations will appear here.',
+        },
+      },
+      {
+        path: 'offers',
+        title: 'Offers — HireFlow',
+        canActivate: [
+          permissionGuard([
+            PermissionCodes.OfferPrepare,
+            PermissionCodes.OfferCompensationRead,
+            PermissionCodes.OfferApprove,
+          ]),
+        ],
+        loadComponent: placeholders,
+        data: {
+          title: 'Offers',
+          description: 'Offer preparation, approval and release will appear here.',
+        },
+      },
+      {
+        path: 'reports',
+        title: 'Reports — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.ReportRead)],
+        loadComponent: placeholders,
+        data: {
+          title: 'Reports',
+          description: 'Recruitment funnel, time-to-hire and export reports will appear here.',
+        },
+      },
+      {
+        path: 'users',
+        title: 'Users — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.UsersRead)],
+        loadComponent: placeholders,
+        data: {
+          title: 'Users',
+          description: 'Internal user accounts and role assignments will appear here.',
+        },
+      },
+      {
+        path: 'roles',
+        title: 'Roles — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.RolesManage)],
+        loadComponent: placeholders,
+        data: {
+          title: 'Roles & permissions',
+          description: 'The permission catalog and role mappings will appear here.',
+        },
+      },
+      {
+        path: 'masters',
+        title: 'Masters — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.MastersRead)],
+        loadComponent: placeholders,
+        data: {
+          title: 'Master data',
+          description: 'Departments, designations, locations, skills and lookups will appear here.',
+        },
+      },
+      {
+        path: 'audit',
+        title: 'Audit — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.AuditRead)],
+        loadComponent: placeholders,
+        data: {
+          title: 'Audit log',
+          description: 'Append-only security and workflow audit events will appear here.',
+        },
+      },
+    ],
+  },
+  {
+    path: 'forbidden',
+    title: 'Access denied — HireFlow',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/forbidden').then((m) => m.Forbidden),
+  },
+  {
+    path: '**',
+    title: 'Page not found — HireFlow',
+    loadComponent: () => import('./features/not-found').then((m) => m.NotFound),
+  },
+];

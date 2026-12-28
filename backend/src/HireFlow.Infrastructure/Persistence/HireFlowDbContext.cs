@@ -1,5 +1,6 @@
 using HireFlow.Domain.Candidates;
 using HireFlow.Domain.Common;
+using HireFlow.Infrastructure.Authorization;
 using HireFlow.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -24,6 +25,10 @@ public sealed class HireFlowDbContext : IdentityDbContext<HireFlowUser, Identity
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    public DbSet<Permission> Permissions => Set<Permission>();
+
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         // DatabaseDesign §1: all UTC timestamps are datetime2(7), amounts are decimal(19,4).
@@ -36,13 +41,7 @@ public sealed class HireFlowDbContext : IdentityDbContext<HireFlowUser, Identity
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HireFlowDbContext).Assembly);
         modelBuilder.Entity<HireFlowUser>().HasIndex(user => user.NormalizedEmail).IsUnique();
-        modelBuilder.Entity<IdentityRole<Guid>>().HasData(new IdentityRole<Guid>
-        {
-            Id = new Guid("1f3bfc63-9199-4258-a2d0-43aa735cba37"),
-            Name = AccountService.CandidateRole,
-            NormalizedName = "CANDIDATE",
-            ConcurrencyStamp = "ac785ec8-1221-48bc-90d3-f23286d10f85",
-        });
+        modelBuilder.Entity<IdentityRole<Guid>>().HasData(RoleSeedData.Roles);
         modelBuilder.Entity<CandidateProfile>(profile =>
         {
             profile.ToTable("CandidateProfiles");

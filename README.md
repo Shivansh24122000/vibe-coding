@@ -4,7 +4,7 @@ Enterprise Recruitment Management System | Documentation baseline v1.0-draft + W
 
 HireFlow is a portfolio-oriented Applicant Tracking System (ATS) covering approved hiring requests, public job listings, candidate applications, interviews, offers and joining confirmation.
 
-**Status (2026-12-28):** Week 2 foundation and Week 3 auth backend slices (HF-301 identity/verification and HF-302 sessions/refresh/revocation) are implemented locally: layer architecture tests, EF Core SQL Server `DbContext` with `InitialCreate`, `CandidateIdentity` and `AddRefreshTokens` migrations (Identity GUID tables, `CandidateProfiles`, `RefreshTokens`, `AuditLogs`, `OutboxMessages`), Problem Details (`code`/`traceId`), Serilog structured logging, `/health/live` + `/health/ready`, validated configuration options, candidate registration/email verification, lockout + per-IP throttling, generic forgot/reset password, change password, disabled-account denial, 10-minute JWT access tokens bound to refresh-token families, hashed opaque refresh tokens with atomic rotation, reuse-detection family revocation, Secure/HttpOnly/SameSite cookies scoped to auth routes, CSRF token/header plus Origin checks on refresh/logout, and session revocation on logout/password change/reset. A real SQL Server integration-test fixture and green GitHub Actions CI runs (backend + frontend; HF-302 run [52321044606](https://github.com/Shivansh24122000/vibe-coding/actions/runs/52321044606) on `b3f3c01`) exist. 9 of 56 backlog issues are complete (HF-101, HF-102, HF-104, HF-201, HF-202, HF-203, HF-204, HF-301, HF-302); HF-103 awaits GitHub board setup, HF-303/HF-304 auth shell/negative-test slices and business workflow features remain unimplemented. See [TODO.md](TODO.md) for the live checklist and evidence.
+**Status (2026-12-28):** Week 2 foundation and Week 3 auth slices (HF-301 identity/verification, HF-302 sessions/refresh/revocation and HF-303 authorization policies/Angular auth shell) are implemented locally: layer architecture tests, unit tests for permission catalog/resource scope, EF Core SQL Server `DbContext` with `InitialCreate`, `CandidateIdentity`, `AddRefreshTokens` and `AddAuthorizationCatalog` migrations (Identity GUID tables, `CandidateProfiles`, `RefreshTokens`, `Permissions`, `RolePermissions`, `AuditLogs`, `OutboxMessages`), Problem Details (`code`/`traceId`), Serilog structured logging, `/health/live` + `/health/ready`, validated configuration options, candidate registration/email verification, lockout + per-IP throttling, generic forgot/reset password, change password, disabled-account denial, 10-minute JWT access tokens bound to refresh-token families with `perm` claims, hashed opaque refresh tokens with atomic rotation, reuse-detection family revocation, Secure/HttpOnly/SameSite cookies scoped to auth routes, CSRF token/header plus Origin checks on refresh/logout, session revocation on logout/password change/reset, a 24-code six-role permission catalog seeded into SQL Server, `/api/v1/auth/me`, default-deny authorization with permission + ownership/assignment/department/panel/workflow scope and no admin salary/resume bypass, and an Angular auth shell (in-memory access token, bearer/Problem-Details/single-flight-refresh/safe-retry interceptor, guards, `/auth/me`-driven menus, public/candidate/staff layouts under `/careers`, `/candidate`, `/staff` and `/auth`). A real SQL Server integration-test fixture and green GitHub Actions CI runs (backend + frontend; HF-302 run [52321044606](https://github.com/Shivansh24122000/vibe-coding/actions/runs/52321044606) on `b3f3c01`) exist. 10 of 56 backlog issues are complete (HF-101, HF-102, HF-104, HF-201, HF-202, HF-203, HF-204, HF-301, HF-302, HF-303); HF-103 awaits GitHub board setup, HF-304 negative auth tests and business workflow features remain unimplemented. See [TODO.md](TODO.md) for the live checklist and evidence.
 
 ## Stack
 
@@ -43,23 +43,26 @@ HireFlow/
     HireFlow.slnx  global.json  .config/dotnet-tools.json
     src/
       HireFlow.Domain/          Common/ (AuditLog, OutboxMessage, AuditableEntity)
-      HireFlow.Application/     Common/ (ports, models, exceptions)
-      HireFlow.Infrastructure/  DependencyInjection.cs, Persistence/, Persistence/Configurations/, Migrations/
-      HireFlow.API/             Program.cs, Configuration/, Middleware/, appsettings*.json, launchSettings.json
+      HireFlow.Application/     Auth/, Authorization/ (permission catalog, resource-scope evaluator), Common/ (ports, models, exceptions)
+      HireFlow.Infrastructure/  DependencyInjection.cs, Persistence/, Persistence/Configurations/, Migrations/, Identity/, Authorization/
+      HireFlow.API/             Program.cs, Configuration/, Middleware/, Auth/, Authorization/ (policy provider, scoped resource handler), appsettings*.json, launchSettings.json
     tests/
       HireFlow.UnitTests/  HireFlow.IntegrationTests/  HireFlow.ArchitectureTests/
         ArchitectureTests/  LayerDependencyTests.cs, ProjectGraph.cs
+        UnitTests/          Authorization/ (PermissionCatalogTests, ResourceScopeEvaluatorTests)
         IntegrationTests/   SqlServerFixture.cs, HealthEndpointTests.cs, ProblemDetailsTests.cs,
-                            OutboxPersistenceTests.cs, OptionsValidationTests.cs
+                            OutboxPersistenceTests.cs, OptionsValidationTests.cs, CandidateIdentityTests.cs,
+                            AuthAccountTests.cs, AuthSessionTests.cs, AuthorizationTests.cs
   frontend/hireflow-web/
     angular.json  package.json  package-lock.json  proxy.conf.json
-    src/app/      app shell (app.ts, app.html, app.config.ts, app.routes.ts)
+    src/app/      app.ts, app.config.ts, app.routes.ts, core/auth/ (service, interceptor, guards, menus, models),
+                  layouts/ (public, candidate, staff), features/ (careers, auth, candidate, staff, shared)
   .github/
     ISSUE_TEMPLATE/feature.md  ISSUE_TEMPLATE/bug.md  pull_request_template.md
     workflows/ci.yml
 ```
 
-The backend currently contains foundation plumbing plus the HF-301 identity/account slice; business workflow features are not implemented yet. Keep migrations in `HireFlow.Infrastructure`. Never commit connection strings, passwords, real resumes or company data.
+The backend currently contains foundation plumbing plus the HF-301 identity/account, HF-302 session/refresh and HF-303 authorization/auth-shell slices; business workflow features are not implemented yet. Keep migrations in `HireFlow.Infrastructure`. Never commit connection strings, passwords, real resumes or company data.
 
 ## Getting started
 
@@ -76,7 +79,7 @@ dotnet test HireFlow.slnx --configuration Release
 ```
 
 - Integration tests need a real SQL Server instance. Locally the fixture defaults to `DESKTOP-NBCGOQ1\SQLEXPRESS` with Windows integrated auth; override with `HIREFLOW_TEST_SQL_SERVER`, `HIREFLOW_TEST_SQL_USER` and `HIREFLOW_TEST_SQL_PASSWORD` (as CI does). Each fixture creates and drops a unique throwaway database; EF InMemory is not used.
-- Verified locally (2026-12-28): build 0 warnings/0 errors; architecture tests 9/9; integration tests 44/44 against `DESKTOP-NBCGOQ1\SQLEXPRESS` (including 2 `CandidateIdentityTests`, 5 `AuthAccountTests` and 6 `AuthSessionTests`). `HireFlow.UnitTests` has no tests yet (domain/unit tests arrive with business features).
+- Verified locally (2026-12-28): build 0 warnings/0 errors; architecture tests 9/9; unit tests 10/10 (permission catalog + resource-scope evaluator); integration tests 48/48 against `DESKTOP-NBCGOQ1\SQLEXPRESS` (including 2 `CandidateIdentityTests`, 5 `AuthAccountTests`, 6 `AuthSessionTests` and 4 `AuthorizationTests`).
 - The API validates every configuration key on startup and fails fast if required values are missing. Set them via `dotnet user-secrets` or environment variables (see `.env.example`): `ConnectionStrings:HireFlow`, `Auth:Issuer`, `Auth:Audience`, `Auth:SigningKey` (at least 32 characters), `Storage:Root`, `Email:Host`, `Email:Username`, `Email:Password`; `Auth:AccessMinutes`, `Auth:RefreshDays`, `Email:Port`, `Notifications:MaxAttempts`, `PublicBaseUrl` and optional `Auth:RateLimit:*` throttle overrides have defaults/templates in `appsettings.json`/`.env.example`. No connection strings or secrets are committed.
 - Apply migrations separately (connection string supplied only through the environment):
   ```powershell
@@ -92,14 +95,15 @@ dotnet test HireFlow.slnx --configuration Release
 cd frontend/hireflow-web
 npm ci
 npm start                 # http://localhost:4200
-npx ng test --watch=false # Vitest unit tests (2 passing)
+npx ng test --watch=false # Vitest unit tests (22 passing across 5 files)
 npm run build             # production bundle in dist/hireflow-web
 ```
 
 - `proxy.conf.json` forwards `/api` from the dev server (`http://localhost:4200`) to the API HTTP listener at `http://localhost:5058`.
-- Refresh/logout use `Secure`, `HttpOnly`, `SameSite=Strict` cookies scoped to `/api/v1/auth` (`hf_refresh` is HttpOnly; `hf_csrf` is readable for the `X-CSRF-Token` header) plus Origin checks; use the HTTPS profile or localhost when exercising cookies in a browser. The Angular auth shell arrives in HF-303.
+- Refresh/logout use `Secure`, `HttpOnly`, `SameSite=Strict` cookies scoped to `/api/v1/auth` (`hf_refresh` is HttpOnly; `hf_csrf` is readable for the `X-CSRF-Token` header) plus Origin checks; use the HTTPS profile or localhost when exercising cookies in a browser.
+- The Angular auth shell keeps the 10-minute access token only in memory (never `localStorage`/`sessionStorage`), adds it as a Bearer header, maps API failures to Problem Details (`ApiProblem` with `code`/`traceId`/field errors), performs a single-flight `POST /api/v1/auth/refresh` with the `X-CSRF-Token` header, and retries eligible safe 401s (GET/HEAD/OPTIONS) once; failed writes are never retried automatically. Guards send anonymous visitors to `/auth/login`, separate candidate and staff shells, and check `/auth/me` permissions/roles; the public career portal (`/careers`), candidate portal (`/candidate`), staff portal (`/staff`) and auth screens (`/auth/login`, `/auth/register`) are lazy-loaded with `/auth/me`-permission-driven menus. Future feature modules use permission-gated placeholder routes until their slices arrive; Angular Material is installed with the first real UI slice.
 
-### Account authentication, sessions and recovery (HF-301/HF-302)
+### Account authentication, sessions, authorization and recovery (HF-301/HF-302/HF-303)
 
 Start the development stack with `.\scripts\Run-Dev.ps1 -Migrate`. Send JSON with `email`, `password` (15–128 character passphrase) and `fullName` to `POST /api/v1/auth/register`; the response is `201` with a user ID and the server assigns only the Candidate role (any submitted `role`/`roles` fields are ignored).
 
@@ -107,7 +111,7 @@ For local development, open the verification email under `backend/src/HireFlow.A
 
 `POST /api/v1/auth/refresh` requires the refresh/CSRF cookies, matching `X-CSRF-Token` header and an allowed `Origin`; it rotates the refresh token atomically and returns a new access token and `expiresIn`. Refresh tokens are opaque, stored only as SHA-256 hashes with a `FamilyId` and replacement link; presenting an already-rotated/revoked token revokes the whole family, and disabled/expired sessions are rejected. `POST /api/v1/auth/logout` uses the same cookie/CSRF/Origin checks, revokes the refresh family, clears both cookies and returns `204`. Access tokens carry a session id (`sid`) bound to the refresh family; protected requests check account active/email-confirmed status, security stamp, and an active family on the real database, so logout, password change/reset and family revocation take effect immediately. Refresh and CSRF cookies are `Secure`, `SameSite=Strict` and scoped to `/api/v1/auth` (`hf_refresh` HttpOnly; `hf_csrf` readable for the header). Tokens are never logged or persisted in localStorage by the API; raw refresh/CSRF tokens are stored only in cookies and response bodies (access token only).
 
-`POST /api/v1/auth/forgot-password` always returns generic `202` for valid-format email addresses and sends a reset token (`Password reset token:` line in the local pickup message) only for active, verified accounts. `POST /api/v1/auth/reset-password` accepts `userId`, `token` and `newPassword` (`204`), is single-use, unlocks the account, revokes refresh families and invalidates existing access tokens. `POST /api/v1/auth/change-password` requires `Authorization: Bearer <accessToken>`, revokes refresh families and invalidates previous access tokens after success. Disabled/unverified accounts are denied at login, refresh, reset and protected requests. Angular auth shell and `/auth/me` remain for HF-303; negative auth test matrix remains HF-304.
+`POST /api/v1/auth/forgot-password` always returns generic `202` for valid-format email addresses and sends a reset token (`Password reset token:` line in the local pickup message) only for active, verified accounts. `POST /api/v1/auth/reset-password` accepts `userId`, `token` and `newPassword` (`204`), is single-use, unlocks the account, revokes refresh families and invalidates existing access tokens. `POST /api/v1/auth/change-password` requires `Authorization: Bearer <accessToken>`, revokes refresh families and invalidates previous access tokens after success. Disabled/unverified accounts are denied at login, refresh, reset and protected requests. `GET /api/v1/auth/me` returns the authenticated account's `userId`, `displayName`, `roles`, `permissions` and `scope` (`{ candidateOnly }`); login and refresh JWTs carry the same role-derived `perm` claims. The six-role permission catalog (24 codes, 48 role mappings) is seeded in `Permissions`/`RolePermissions`; `Admin` intentionally has no `Offer.CompensationRead`, `CandidateDocument.Read`, `Offer.Approve` or approval permissions. Authorization uses a default-deny fallback policy; permission policies (`perm:<code>`) and resource-scoped policies (`perm-scope:<code>:<kind>` for ownership, recruiter assignment, department or panel assignment) are evaluated without any admin bypass, and workflow-scoped checks require explicit allowed states. The negative auth test matrix remains HF-304.
 
 Deployed environments send via authenticated TLS SMTP. Configure `Email__FromAddress` if the SMTP username is not the sender mailbox. Development pickup files contain usable verification/reset tokens and should stay in private storage.
 

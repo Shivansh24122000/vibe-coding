@@ -11,6 +11,8 @@ public static class AuthClaims
     public const string Email = "email";
     public const string Name = "name";
     public const string Role = "role";
+    public const string Permission = "perm";
+    public const string DepartmentId = "dept";
     public const string SecurityStamp = "sstamp";
     public const string SessionId = "sid";
 }

@@ -32,6 +32,11 @@ public sealed class JwtTokenIssuer(IOptions<AuthOptions> options, TimeProvider t
             identity.AddClaim(new Claim(AuthClaims.Role, role));
         }
 
+        foreach (var permission in account.Permissions)
+        {
+            identity.AddClaim(new Claim(AuthClaims.Permission, permission));
+        }
+
         var descriptor = new SecurityTokenDescriptor
         {
             Issuer = _options.Issuer,

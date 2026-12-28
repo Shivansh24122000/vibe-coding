@@ -112,6 +112,17 @@ public sealed class RefreshTokenService(
                 where userRole.UserId == user.Id
                 select role.Name!)
             .ToArrayAsync(cancellationToken);
+        Array.Sort(roles, StringComparer.Ordinal);
+
+        var permissions = await (
+                from userRole in database.UserRoles
+                join mapping in database.RolePermissions on userRole.RoleId equals mapping.RoleId
+                join permission in database.Permissions on mapping.PermissionId equals permission.PermissionId
+                where userRole.UserId == user.Id && permission.IsActive
+                select permission.Code)
+            .Distinct()
+            .ToArrayAsync(cancellationToken);
+        Array.Sort(permissions, StringComparer.Ordinal);
 
         var displayName = await database.Set<CandidateProfile>()
             .AsNoTracking()
@@ -145,6 +156,7 @@ public sealed class RefreshTokenService(
             user.Email,
             displayName,
             roles,
+            permissions,
             user.SecurityStamp);
         return new RotatedSession(
             account, newRefreshToken, newCsrfToken, existing.FamilyId, newExpiresAtUtc);

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text;
 using HireFlow.Application.Auth;
+using HireFlow.Application.Authorization;
 using HireFlow.Application.Common.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -128,6 +129,25 @@ public sealed class AuthController(
         await accounts.ResetPasswordAsync(request.UserId, token, request.NewPassword, cancellationToken);
         cookies.ClearSessionCookies(Response);
         return NoContent();
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<IActionResult> Me(CancellationToken cancellationToken)
+    {
+        var userId = ResolveUserId();
+        var account = await accounts.GetActiveAccountAsync(userId, cancellationToken)
+            ?? throw new UnauthorizedAppException("The account is not available.", "ACCOUNT_UNAVAILABLE");
+        var candidateOnly = account.Roles.Count > 0
+            && account.Roles.All(role => string.Equals(role, AppRoles.Candidate, StringComparison.Ordinal));
+        return Ok(new
+        {
+            userId = account.UserId,
+            displayName = account.DisplayName,
+            roles = account.Roles,
+            permissions = account.Permissions,
+            scope = new { candidateOnly },
+        });
     }
 
     [Authorize]
