@@ -1,10 +1,14 @@
+using HireFlow.Domain.Candidates;
 using HireFlow.Domain.Common;
+using HireFlow.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace HireFlow.Infrastructure.Persistence;
 
-public sealed class HireFlowDbContext : DbContext
+public sealed class HireFlowDbContext : IdentityDbContext<HireFlowUser, IdentityRole<Guid>, Guid>
 {
     private readonly TimeProvider _timeProvider;
 
@@ -29,6 +33,26 @@ public sealed class HireFlowDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HireFlowDbContext).Assembly);
+        modelBuilder.Entity<HireFlowUser>().HasIndex(user => user.NormalizedEmail).IsUnique();
+        modelBuilder.Entity<IdentityRole<Guid>>().HasData(new IdentityRole<Guid>
+        {
+            Id = new Guid("1f3bfc63-9199-4258-a2d0-43aa735cba37"),
+            Name = AccountService.CandidateRole,
+            NormalizedName = "CANDIDATE",
+            ConcurrencyStamp = "ac785ec8-1221-48bc-90d3-f23286d10f85",
+        });
+        modelBuilder.Entity<CandidateProfile>(profile =>
+        {
+            profile.ToTable("CandidateProfiles");
+            profile.HasKey(candidate => candidate.CandidateId);
+            profile.Property(candidate => candidate.FullName).HasMaxLength(150);
+            profile.HasOne<HireFlowUser>().WithOne().HasForeignKey<CandidateProfile>(candidate => candidate.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            profile.HasOne<HireFlowUser>().WithMany().HasForeignKey(candidate => candidate.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+            profile.HasOne<HireFlowUser>().WithMany().HasForeignKey(candidate => candidate.UpdatedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {

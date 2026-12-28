@@ -9,6 +9,9 @@ public sealed class EmailOptions
     [Required(AllowEmptyStrings = false)]
     public string Host { get; set; } = string.Empty;
 
+    [EmailAddress]
+    public string? FromAddress { get; set; }
+
     [Range(1, 65535)]
     public int Port { get; set; } = 1025;
 

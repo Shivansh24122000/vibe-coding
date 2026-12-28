@@ -38,6 +38,11 @@ public static class OptionsRegistration
             .Bind(configuration.GetSection(SeedOptions.SectionName))
             .ValidateOnStart();
 
+        services.AddOptions<AuthRateLimitOptions>()
+            .Bind(configuration.GetSection(AuthRateLimitOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddOptions<PublicBaseUrlOptions>()
             .Configure(options => options.PublicBaseUrl = configuration["PublicBaseUrl"] ?? string.Empty)
             .ValidateDataAnnotations()

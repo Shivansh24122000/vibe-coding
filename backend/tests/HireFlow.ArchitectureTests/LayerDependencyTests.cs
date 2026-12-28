@@ -92,15 +92,15 @@ public sealed class LayerDependencyTests
     }
 
     [Fact]
-    public void Infrastructure_assembly_does_not_reference_api_or_aspnetcore()
+    public void Infrastructure_assembly_references_only_the_identity_store_from_aspnetcore()
     {
         var assembly = typeof(HireFlowDbContext).Assembly;
-        var forbidden = new[] { "HireFlow.API", "Microsoft.AspNetCore" };
-
         var references = assembly.GetReferencedAssemblies().Select(reference => reference.Name ?? string.Empty).ToArray();
+        Assert.DoesNotContain(references, name => name.StartsWith("HireFlow.API", StringComparison.Ordinal));
         Assert.Contains("HireFlow.Application", references);
         Assert.Contains("HireFlow.Domain", references);
-        Assert.DoesNotContain(references, name => forbidden.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal)));
+        Assert.Equal(["Microsoft.AspNetCore.Identity.EntityFrameworkCore"],
+            references.Where(name => name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)));
     }
 
     [Fact]

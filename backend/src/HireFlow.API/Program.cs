@@ -1,11 +1,21 @@
+using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using HireFlow.API.Auth;
+using HireFlow.Application.Auth;
+using HireFlow.Infrastructure.Identity;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using HireFlow.API.Configuration;
 using HireFlow.API.Middleware;
 using HireFlow.Infrastructure;
 using HireFlow.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +27,105 @@ builder.Host.UseSerilog((context, services, loggerConfiguration) => loggerConfig
 
 builder.Services.AddValidatedOptions(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddDataProtection();
+builder.Services.AddIdentityCore<HireFlowUser>(options =>
+{
+    options.User.RequireUniqueEmail = true;
+    options.User.AllowedUserNameCharacters = string.Empty;
+    options.SignIn.RequireConfirmedEmail = true;
+    options.Lockout.AllowedForNewUsers = true;
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+    options.Password.RequiredLength = 15;
+    options.Password.RequireDigit = false;
+    options.Password.RequireLowercase = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireNonAlphanumeric = false;
+})
+    .AddRoles<IdentityRole<Guid>>()
+    .AddEntityFrameworkStores<HireFlowDbContext>()
+    .AddDefaultTokenProviders();
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+    options.TokenLifespan = TimeSpan.FromHours(24));
+builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IEmailSender, VerificationEmailSender>();
+builder.Services.AddSingleton<JwtTokenIssuer>();
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<AuthOptions>>((options, authOptionsAccessor) =>
+    {
+        var auth = authOptionsAccessor.Value;
+        options.MapInboundClaims = false;
+        options.IncludeErrorDetails = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = auth.Issuer,
+            ValidateAudience = true,
+            ValidAudience = auth.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(auth.SigningKey)),
+            ValidateLifetime = true,
+            RequireExpirationTime = true,
+            ClockSkew = TimeSpan.Zero,
+            NameClaimType = AuthClaims.Name,
+            RoleClaimType = AuthClaims.Role,
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var subject = context.Principal?.FindFirst(AuthClaims.UserId)?.Value;
+                var securityStamp = context.Principal?.FindFirst(AuthClaims.SecurityStamp)?.Value;
+                if (!Guid.TryParse(subject, out var userId) || string.IsNullOrWhiteSpace(securityStamp))
+                {
+                    context.Fail("Invalid access token claims.");
+                    return;
+                }
+
+                var database = context.HttpContext.RequestServices.GetRequiredService<HireFlowDbContext>();
+                var account = await database.Users
+                    .AsNoTracking()
+                    .Where(user => user.Id == userId)
+                    .Select(user => new { user.IsActive, user.EmailConfirmed, user.SecurityStamp })
+                    .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+
+                if (account is not { IsActive: true, EmailConfirmed: true }
+                    || !string.Equals(account.SecurityStamp, securityStamp, StringComparison.Ordinal))
+                {
+                    context.Fail("The account is disabled or the session is no longer valid.");
+                }
+            },
+        };
+    });
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(AuthRateLimitPolicies.Auth, context =>
+    {
+        var limits = context.RequestServices.GetRequiredService<IOptions<AuthRateLimitOptions>>().Value;
+        return RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = limits.PermitLimit,
+                Window = TimeSpan.FromSeconds(limits.WindowSeconds),
+            });
+    });
+    options.AddPolicy(AuthRateLimitPolicies.PasswordReset, context =>
+    {
+        var limits = context.RequestServices.GetRequiredService<IOptions<AuthRateLimitOptions>>().Value;
+        return RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = limits.PasswordResetPermitLimit,
+                Window = TimeSpan.FromSeconds(limits.PasswordResetWindowSeconds),
+            });
+    });
+});
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
@@ -83,6 +192,9 @@ if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"
     app.UseHttpsRedirection();
 }
 
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions

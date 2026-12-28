@@ -15,7 +15,7 @@ HireFlow is a portfolio-oriented, single-organization Applicant Tracking System 
 - **Six roles:** Admin, HR Head, Recruiter, Manager, Interviewer, Candidate. A staff user may hold several internal roles.
 - **Clients:** one Angular SPA containing a public career portal, candidate portal and internal staff portal; mobile browser support only (no native app).
 - **Target:** a tested, documented, repeatable `v1.0.0` release meeting [SRS §7](docs/SRS.md) release gates. MVP is one organization, one database, one deployment unit for the API.
-- **Current status (2026-12-27):** Week 2 foundation implemented locally. `backend/` has the .NET 10 solution (4 source + 3 xUnit test projects) with layer architecture tests (9 passing), EF Core SQL Server `DbContext` + `InitialCreate` migration (`AuditLogs`, `OutboxMessages`), Problem Details (`code`/`traceId`), Serilog structured logging, `/health/live` + `/health/ready`, validated options, and a real SQL Server integration fixture (31 passing integration tests); `frontend/hireflow-web/` has the Angular 22 shell with 2 passing unit tests. HF-101, HF-102, HF-104, HF-201, HF-202, HF-203 and HF-204 are done (7/56) and the Week 2 gate is closed; HF-103 awaits GitHub board setup, and no business features exist yet. Section 3 shows the current layout plus targets.
+- **Current status (2026-12-28):** Week 2 foundation plus HF-301 identity/account flows implemented locally. `backend/` has the .NET 10 solution (4 source + 3 xUnit test projects) with layer architecture tests (9 passing), EF Core SQL Server `DbContext` + `InitialCreate` and `CandidateIdentity` migrations (`AuditLogs`, `OutboxMessages`, Identity GUID tables, `CandidateProfiles`), Problem Details (`code`/`traceId`), Serilog structured logging, `/health/live` + `/health/ready`, validated options (including optional `Auth:RateLimit:*`), and a real SQL Server integration fixture (38 passing integration tests, including `CandidateIdentityTests` and `AuthAccountTests`); `frontend/hireflow-web/` has the Angular 22 shell with 2 passing unit tests. HF-101, HF-102, HF-104, HF-201, HF-202, HF-203, HF-204 and HF-301 are done (8/56); HF-103 awaits GitHub board setup, HF-302 refresh/revocation and business workflow features are not implemented yet. Section 3 shows the current layout plus targets.
 
 ## 2. Read before you work
 
@@ -52,7 +52,7 @@ HireFlow/
   backend/
     HireFlow.slnx  global.json  .config/dotnet-tools.json  (dotnet-ef 10.0.16)
     src/
-      HireFlow.API/             Program.cs, appsettings*.json, launchSettings.json, Configuration/ (validated options), Middleware/ (Problem Details, trace); target Controllers/ Authorization/ Hubs/
+      HireFlow.API/             Program.cs, appsettings*.json, launchSettings.json, Configuration/ (validated options), Middleware/ (Problem Details, trace), Auth/ (HF-301 controller, JWT issuer, email sender); target Controllers/ Authorization/ Hubs/
       HireFlow.Domain/          Common/ (AuditLog, OutboxMessage, AuditableEntity); target Requisitions/ Jobs/ Applications/ Interviews/ Offers/ Common/ Events/
       HireFlow.Application/     Common/Interfaces/ (ports), Common/Models/, Common/Exceptions/; target Features/<Module>/ Validation/
       HireFlow.Infrastructure/  DependencyInjection.cs, Persistence/ (+ Configurations/, Migrations/); target SeedData/ Identity/ Email/ BackgroundJobs/ FileStorage/ Reporting/
@@ -65,7 +65,7 @@ HireFlow/
     src/app/      app.ts, app.html, app.config.ts, app.routes.ts, app.spec.ts; target core/ shared/ layouts/ features/
   database/    (planned)
   docs/        local-only specifications, ImplementationPlan.md, ADR/ (excluded from Git via .git/info/exclude; do not stage or push)
-  scripts/     (planned — native run/release scripts; Docker/containers are not used per ADR-0002)
+  scripts/     Run-Dev.ps1 (native local launcher)
 ```
 
 Create module folders as the relevant issue needs them. Keep migrations in `HireFlow.Infrastructure`. Do not invent a different architecture without an ADR.
@@ -87,7 +87,9 @@ Environment snapshot (2026-12-27): .NET SDK 10.0.405, Node v24.19.0, npm 12.0.2,
 
 Current verified commands (update this list when scripts change):
 
-- From `backend/`: `dotnet tool restore`; `dotnet build HireFlow.slnx --configuration Release` (0 warnings/errors); `dotnet test HireFlow.slnx --configuration Release` runs architecture tests (9 passing) and real SQL Server integration tests (31 passing as of 2026-12-27 on `DESKTOP-NBCGOQ1\SQLEXPRESS`; `HireFlow.UnitTests` has no tests yet; full-suite runs create/drop throwaway `HireFlow_IT_*` databases).
+- From the repository root, run `.\scripts\Run-Dev.ps1` to start the API and Angular app. Use `-Migrate` to apply the EF migrations to the configured development database or `-Check` to verify both servers and shut them down.
+
+- From `backend/`: `dotnet tool restore`; `dotnet build HireFlow.slnx --configuration Release` (0 warnings/errors); `dotnet test HireFlow.slnx --configuration Release` runs architecture tests (9 passing) and real SQL Server integration tests (38 passing as of 2026-12-28 on `DESKTOP-NBCGOQ1\SQLEXPRESS`; `HireFlow.UnitTests` has no tests yet; full-suite runs create/drop throwaway `HireFlow_IT_*` databases).
 - Migrations (connection string only via environment/user-secrets, never committed): from `backend/`, set `$env:ConnectionStrings__HireFlow = "Server=<local-sql-instance>;Database=HireFlow_Dev;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=True"`, then `dotnet dotnet-ef database update --project src/HireFlow.Infrastructure --startup-project src/HireFlow.API`; verified clean `InitialCreate` apply to fresh `HireFlow_Dev` on `DESKTOP-NBCGOQ1\SQLEXPRESS`.
 - Run API: required configuration keys (`ConnectionStrings:HireFlow`, `Auth:Issuer/Audience/SigningKey` ≥32 chars, `Storage:Root`, `Email:Host/Username/Password`, etc.) must be supplied via user-secrets/environment or startup fails validation; `dotnet run --project src/HireFlow.API --launch-profile http` → http://localhost:5058; HTTPS profile listens on https://localhost:7058 (+ http 5058); `/health/live` and `/health/ready` exist; trust the dev cert with `dotnet dev-certs https --trust`.
 - From `frontend/hireflow-web/`: `npm ci`, `npm start` → http://localhost:4200 with `/api` proxied by `proxy.conf.json` to http://localhost:5058, `npx ng test --watch=false` (2 passing Vitest specs), `npm run build` (production bundle). No frontend lint script exists yet.
