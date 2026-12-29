@@ -9,4 +9,6 @@ public interface IEmailSender
     Task SendVerificationAsync(string email, Guid userId, string token, CancellationToken cancellationToken);
 
     Task SendPasswordResetAsync(string email, Guid userId, string token, CancellationToken cancellationToken);
+
+    Task SendStaffInvitationAsync(string email, Guid userId, string token, CancellationToken cancellationToken);
 }

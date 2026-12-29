@@ -250,6 +250,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 
 app.MapControllers();
 
+await app.SeedDemoDataAsync();
 app.Run();
 
 static Task WriteHealthResponseAsync(HttpContext context, HealthReport report)

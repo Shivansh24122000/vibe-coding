@@ -12,7 +12,7 @@ namespace HireFlow.API.Auth;
 public sealed class VerificationEmailSender(
     IWebHostEnvironment environment,
     IOptions<EmailOptions> email,
-    IOptions<StorageOptions> storage) : IEmailSender
+    IOptions<StorageOptions> storage, IOptions<PublicBaseUrlOptions> publicUrl) : IEmailSender
 {
     public Task SendVerificationAsync(
         string address, Guid userId, string token, CancellationToken cancellationToken)
@@ -46,6 +46,26 @@ public sealed class VerificationEmailSender(
              Password reset token: {encodedToken}
 
              This token expires in 24 hours. If you did not request this, you can ignore this email.
+             """,
+            cancellationToken);
+    }
+
+    public Task SendStaffInvitationAsync(
+        string address, Guid userId, string token, CancellationToken cancellationToken)
+    {
+        var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        return SendAsync(
+            address,
+            "Set up your HireFlow staff account",
+            $"""
+             Your HireFlow administrator invited you to set up a staff account.
+             User ID: {userId}
+             Invitation token: {encodedToken}
+             Set up your account: {publicUrl.Value.PublicBaseUrl.TrimEnd('/')}/auth/accept-invitation#userId={userId}&token={encodedToken}
+
+             This invitation expires in 24 hours.
+
+             If you were not expecting this invitation, contact your administrator.
              """,
             cancellationToken);
     }

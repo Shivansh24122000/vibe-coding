@@ -3,6 +3,7 @@ param(
     [string]$SqlServer = "$env:COMPUTERNAME\SQLEXPRESS",
     [string]$Database = 'HireFlow_Dev',
     [switch]$Migrate,
+    [switch]$SeedDemo,
     [switch]$Check
 )
 
@@ -78,6 +79,11 @@ try {
             $previousEnvironment[$setting.Key] = $current
             [Environment]::SetEnvironmentVariable($setting.Key, $setting.Value, 'Process')
         }
+    }
+
+    if ($SeedDemo) {
+        $previousEnvironment['Seed__Enabled'] = [Environment]::GetEnvironmentVariable('Seed__Enabled', 'Process')
+        $env:Seed__Enabled = 'true'
     }
 
     if ($Migrate) {

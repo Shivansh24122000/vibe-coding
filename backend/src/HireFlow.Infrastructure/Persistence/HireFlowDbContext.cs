@@ -41,6 +41,7 @@ public sealed class HireFlowDbContext : IdentityDbContext<HireFlowUser, Identity
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HireFlowDbContext).Assembly);
         modelBuilder.Entity<HireFlowUser>().HasIndex(user => user.NormalizedEmail).IsUnique();
+        modelBuilder.Entity<HireFlowUser>().Property(user => user.RowVersion).IsRowVersion();
         modelBuilder.Entity<IdentityRole<Guid>>().HasData(RoleSeedData.Roles);
         modelBuilder.Entity<CandidateProfile>(profile =>
         {

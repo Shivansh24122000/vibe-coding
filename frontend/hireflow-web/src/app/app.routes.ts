@@ -47,6 +47,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/auth/login').then((m) => m.Login),
       },
       {
+        path: 'accept-invitation',
+        title: 'Set up staff account — HireFlow',
+        loadComponent: () =>
+          import('./features/auth/accept-staff-invitation').then((m) => m.AcceptStaffInvitation),
+      },
+      {
         path: 'register',
         title: 'Create account — HireFlow',
         canActivate: [guestGuard],
@@ -206,31 +212,19 @@ export const routes: Routes = [
         path: 'users',
         title: 'Users — HireFlow',
         canActivate: [permissionGuard(PermissionCodes.UsersRead)],
-        loadComponent: placeholders,
-        data: {
-          title: 'Users',
-          description: 'Internal user accounts and role assignments will appear here.',
-        },
+        loadComponent: () => import('./features/staff/user-directory').then((m) => m.UserDirectory),
       },
       {
         path: 'roles',
         title: 'Roles — HireFlow',
         canActivate: [permissionGuard(PermissionCodes.RolesManage)],
-        loadComponent: placeholders,
-        data: {
-          title: 'Roles & permissions',
-          description: 'The permission catalog and role mappings will appear here.',
-        },
+        loadComponent: () => import('./features/staff/roles-page').then((m) => m.RolesPage),
       },
       {
         path: 'masters',
         title: 'Masters — HireFlow',
         canActivate: [permissionGuard(PermissionCodes.MastersRead)],
-        loadComponent: placeholders,
-        data: {
-          title: 'Master data',
-          description: 'Departments, designations, locations, skills and lookups will appear here.',
-        },
+        loadComponent: () => import('./features/staff/masters-page').then((m) => m.MastersPage),
       },
       {
         path: 'audit',

@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using HireFlow.API.Auth;
 using HireFlow.Application.Authorization;
+using HireFlow.Domain.Organization;
 using HireFlow.Infrastructure.Identity;
 using HireFlow.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
@@ -112,7 +113,27 @@ public sealed class AuthorizationTests(SqlServerFixture sql)
         }
 
         var recruiterEmail = UniqueEmail();
-        await CreateStaffAccountAsync(recruiterEmail, [AppRoles.Recruiter, AppRoles.Interviewer]);
+        var recruiterId = await CreateStaffAccountAsync(recruiterEmail, [AppRoles.Recruiter, AppRoles.Interviewer]);
+        long departmentId;
+        using (var scope = sql.CreateScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<HireFlowDbContext>();
+            var department = new Department { Code = "RECRUIT", Name = "Recruiting" };
+            var designation = new Designation { Name = "Hiring Specialist" };
+            database.AddRange(department, designation);
+            await database.SaveChangesAsync();
+
+            departmentId = department.DepartmentId;
+            database.Add(new EmployeeProfile
+            {
+                UserId = recruiterId,
+                DepartmentId = departmentId,
+                DesignationId = designation.DesignationId,
+                FullName = "Test Recruiter",
+                EmployeeCode = "REC-001",
+            });
+            await database.SaveChangesAsync();
+        }
         var recruiterToken = await LoginAsync(client, recruiterEmail);
         using (var recruiterMe = await SendWithBearerAsync(client, HttpMethod.Get, "/api/v1/auth/me", recruiterToken))
         {
@@ -120,6 +141,8 @@ public sealed class AuthorizationTests(SqlServerFixture sql)
             using var body = await ReadJsonAsync(recruiterMe);
             var root = body.RootElement;
             Assert.Equal(["Interviewer", "Recruiter"], ReadStrings(root.GetProperty("roles")));
+            Assert.Equal("Test Recruiter", root.GetProperty("displayName").GetString());
+            Assert.Equal(departmentId, root.GetProperty("scope").GetProperty("departmentId").GetInt64());
             var permissions = ReadStrings(root.GetProperty("permissions"));
             Assert.Contains(PermissionCodes.OfferPrepare, permissions);
             Assert.Contains(PermissionCodes.OfferCompensationRead, permissions);
@@ -192,7 +215,7 @@ public sealed class AuthorizationTests(SqlServerFixture sql)
                 PermissionCodes.CandidateDocumentRead, ResourceScopeKind.Ownership))).Succeeded);
     }
 
-    private async Task CreateStaffAccountAsync(string email, IReadOnlyList<string> roles)
+    private async Task<Guid> CreateStaffAccountAsync(string email, IReadOnlyList<string> roles)
     {
         using var scope = sql.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<HireFlowUser>>();
@@ -211,6 +234,8 @@ public sealed class AuthorizationTests(SqlServerFixture sql)
             var assigned = await users.AddToRoleAsync(user, role);
             Assert.True(assigned.Succeeded, string.Join("; ", assigned.Errors.Select(error => error.Description)));
         }
+
+        return user.Id;
     }
 
     private async Task<Guid> RegisterVerifiedAsync(HttpClient client, string email)

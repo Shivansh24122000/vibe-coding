@@ -2,6 +2,7 @@ using HireFlow.Application.Auth;
 using HireFlow.Application.Authorization;
 using HireFlow.Application.Common.Exceptions;
 using HireFlow.Domain.Candidates;
+using HireFlow.Domain.Organization;
 using HireFlow.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
@@ -273,7 +274,13 @@ public sealed class AccountService(
             .ToArrayAsync(cancellationToken);
         Array.Sort(permissions, StringComparer.Ordinal);
 
-        var displayName = await database.Set<CandidateProfile>()
+        var employee = await database.Set<EmployeeProfile>()
+            .AsNoTracking()
+            .Where(profile => profile.UserId == userId)
+            .Select(profile => new { profile.FullName, profile.DepartmentId })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        var displayName = employee?.FullName ?? await database.Set<CandidateProfile>()
             .AsNoTracking()
             .Where(profile => profile.UserId == userId)
             .Select(profile => profile.FullName)
@@ -286,7 +293,8 @@ public sealed class AccountService(
             displayName,
             roles,
             permissions,
-            securityStamp);
+            securityStamp,
+            employee?.DepartmentId);
     }
 
     private static void ValidateFullName(string fullName)

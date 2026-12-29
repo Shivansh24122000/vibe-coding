@@ -57,4 +57,5 @@ public sealed record AuthenticatedAccount(
     string DisplayName,
     IReadOnlyList<string> Roles,
     IReadOnlyList<string> Permissions,
-    string SecurityStamp);
+    string SecurityStamp,
+    long? DepartmentId = null);

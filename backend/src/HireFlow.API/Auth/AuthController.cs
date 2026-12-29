@@ -146,7 +146,7 @@ public sealed class AuthController(
             displayName = account.DisplayName,
             roles = account.Roles,
             permissions = account.Permissions,
-            scope = new { candidateOnly },
+            scope = new { candidateOnly, account.DepartmentId },
         });
     }
 

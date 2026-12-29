@@ -1,4 +1,6 @@
+using HireFlow.Application.Admin;
 using HireFlow.Application.Auth;
+using HireFlow.Infrastructure.Admin;
 using HireFlow.Application.Common.Interfaces;
 using HireFlow.Infrastructure.Identity;
 using HireFlow.Infrastructure.Persistence;
@@ -36,6 +38,13 @@ public static class DependencyInjection
         services.AddScoped<IOutboxWriter, OutboxWriter>();
         services.AddScoped<IAuditLogWriter, AuditLogWriter>();
         services.AddScoped<IAuthSessionService, RefreshTokenService>();
+        services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddScoped<IMasterDataService, MasterDataService>();
+        services.AddScoped<IRoleAdministration, RoleAdministration>();
+        services.AddScoped<DemoDataSeeder>();
+        services.AddScoped<UserAdministration>();
+        services.AddScoped<IUserAdminService>(provider => provider.GetRequiredService<UserAdministration>());
+        services.AddScoped<IStaffInvitationService>(provider => provider.GetRequiredService<UserAdministration>());
 
         return services;
     }

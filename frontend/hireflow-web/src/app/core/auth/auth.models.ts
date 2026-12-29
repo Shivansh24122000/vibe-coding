@@ -22,6 +22,7 @@ export interface AuthMe {
   permissions: readonly string[];
   scope: {
     candidateOnly: boolean;
+    departmentId?: number | null;
   };
 }
 
