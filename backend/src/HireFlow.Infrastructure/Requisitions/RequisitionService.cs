@@ -6,6 +6,7 @@ using HireFlow.Application.Common.Exceptions;
 using HireFlow.Application.Common.Interfaces;
 using HireFlow.Application.Common.Models;
 using HireFlow.Application.Requisitions;
+using HireFlow.Domain.Jobs;
 using HireFlow.Domain.Organization;
 using HireFlow.Domain.Requisitions;
 using HireFlow.Infrastructure.Persistence;
@@ -397,8 +398,18 @@ internal sealed class RequisitionService(
             }
 
             // BR-01: approved cancellation requires every associated job to be closed/cancelled and no
-            // outstanding offers or hires. Job/offer tables arrive in HF-601/HF-1102; until then no
-            // associated jobs can exist, so the rule holds vacuously and is extended with those slices.
+            // outstanding offers or hires. Jobs are checked here; the offers/hires check is extended
+            // in HF-1102 when those tables exist.
+            var hasActiveJobs = await database.JobOpenings.AsNoTracking().AnyAsync(job =>
+                job.RequisitionId == requisitionId
+                && job.Status != JobStatuses.Closed
+                && job.Status != JobStatuses.Cancelled, cancellationToken);
+            if (hasActiveJobs)
+            {
+                throw new ConflictAppException(
+                    "Requisition cannot be cancelled while associated jobs are still active.",
+                    "REQUISITION_HAS_ACTIVE_JOBS");
+            }
         }
         else
         {

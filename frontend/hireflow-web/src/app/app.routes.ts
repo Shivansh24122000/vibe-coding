@@ -33,6 +33,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/careers/job-search').then((m) => m.JobSearch),
       },
+      {
+        path: 'jobs/:slug',
+        title: 'Job details — HireFlow',
+        loadComponent: () =>
+          import('./features/careers/job-detail').then((m) => m.JobDetail),
+      },
     ],
   },
   {
@@ -168,11 +174,25 @@ export const routes: Routes = [
         path: 'jobs',
         title: 'Jobs — HireFlow',
         canActivate: [permissionGuard([PermissionCodes.JobRead, PermissionCodes.JobManage])],
-        loadComponent: placeholders,
-        data: {
-          title: 'Jobs',
-          description: 'Job openings, publishing and allocations will appear here.',
-        },
+        loadComponent: () => import('./features/staff/job-list').then((m) => m.JobListPage),
+      },
+      {
+        path: 'jobs/new',
+        title: 'New job — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.JobManage)],
+        loadComponent: () => import('./features/staff/job-form').then((m) => m.JobFormPage),
+      },
+      {
+        path: 'jobs/:id/edit',
+        title: 'Edit job — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.JobManage)],
+        loadComponent: () => import('./features/staff/job-form').then((m) => m.JobFormPage),
+      },
+      {
+        path: 'jobs/:id',
+        title: 'Job — HireFlow',
+        canActivate: [permissionGuard([PermissionCodes.JobRead, PermissionCodes.JobManage])],
+        loadComponent: () => import('./features/staff/job-detail').then((m) => m.JobDetailPage),
       },
       {
         path: 'applications',

@@ -214,6 +214,153 @@ namespace HireFlow.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HireFlow.Domain.Jobs.JobOpening", b =>
+                {
+                    b.Property<long>("JobId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("JobId"));
+
+                    b.Property<int>("AllocatedVacancies")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("DeadlineUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("JobNo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<long>("LocationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("PublishedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<long>("RequisitionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(160)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("WorkModeId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("JobId");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("JobNo")
+                        .IsUnique();
+
+                    b.HasIndex("LocationId");
+
+                    b.HasIndex("RequisitionId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("WorkModeId");
+
+                    b.HasIndex("RequisitionId", "Status")
+                        .HasDatabaseName("IX_JobOpenings_Requisition_Status");
+
+                    b.HasIndex("Status", "DeadlineUtc", "PublishedAtUtc", "JobId")
+                        .HasDatabaseName("IX_JobOpenings_PublicListing");
+
+                    b.ToTable("JobOpenings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_JobOpenings_AllocatedVacancies_Positive", "[AllocatedVacancies] > 0");
+
+                            t.HasCheckConstraint("CK_JobOpenings_Description_NotBlank", "LEN(LTRIM(RTRIM([Description]))) > 0");
+
+                            t.HasCheckConstraint("CK_JobOpenings_JobNo_NotBlank", "LEN(LTRIM(RTRIM([JobNo]))) > 0");
+
+                            t.HasCheckConstraint("CK_JobOpenings_Slug_NotBlank", "LEN(LTRIM(RTRIM([Slug]))) > 0");
+
+                            t.HasCheckConstraint("CK_JobOpenings_Status", "[Status] IN ('Draft', 'Published', 'OnHold', 'Closed', 'Cancelled')");
+
+                            t.HasCheckConstraint("CK_JobOpenings_Title_NotBlank", "LEN(LTRIM(RTRIM([Title]))) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Jobs.JobRecruiter", b =>
+                {
+                    b.Property<long>("JobId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("EmployeeId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("JobId", "EmployeeId");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.ToTable("JobRecruiters", (string)null);
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Jobs.JobSkill", b =>
+                {
+                    b.Property<long>("JobId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SkillId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("Required")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.HasKey("JobId", "SkillId");
+
+                    b.HasIndex("SkillId");
+
+                    b.ToTable("JobSkills", (string)null);
+                });
+
             modelBuilder.Entity("HireFlow.Domain.Organization.Department", b =>
                 {
                     b.Property<long>("DepartmentId")
@@ -1673,6 +1820,67 @@ namespace HireFlow.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("HireFlow.Domain.Jobs.JobOpening", b =>
+                {
+                    b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HireFlow.Domain.Organization.Location", null)
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HireFlow.Domain.Requisitions.HiringRequisition", null)
+                        .WithMany()
+                        .HasForeignKey("RequisitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HireFlow.Domain.Organization.WorkMode", null)
+                        .WithMany()
+                        .HasForeignKey("WorkModeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Jobs.JobRecruiter", b =>
+                {
+                    b.HasOne("HireFlow.Domain.Organization.EmployeeProfile", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HireFlow.Domain.Jobs.JobOpening", null)
+                        .WithMany("Recruiters")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Jobs.JobSkill", b =>
+                {
+                    b.HasOne("HireFlow.Domain.Jobs.JobOpening", null)
+                        .WithMany("Skills")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HireFlow.Domain.Organization.Skill", null)
+                        .WithMany()
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("HireFlow.Domain.Organization.Department", b =>
                 {
                     b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
@@ -1960,6 +2168,13 @@ namespace HireFlow.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Jobs.JobOpening", b =>
+                {
+                    b.Navigation("Recruiters");
+
+                    b.Navigation("Skills");
                 });
 
             modelBuilder.Entity("HireFlow.Domain.Requisitions.HiringRequisition", b =>

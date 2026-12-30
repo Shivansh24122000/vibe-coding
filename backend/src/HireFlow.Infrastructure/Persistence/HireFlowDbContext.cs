@@ -1,5 +1,6 @@
 using HireFlow.Domain.Candidates;
 using HireFlow.Domain.Common;
+using HireFlow.Domain.Jobs;
 using HireFlow.Domain.Requisitions;
 using HireFlow.Infrastructure.Authorization;
 using HireFlow.Infrastructure.Identity;
@@ -35,6 +36,12 @@ public sealed class HireFlowDbContext : IdentityDbContext<HireFlowUser, Identity
     public DbSet<RequisitionSkill> RequisitionSkills => Set<RequisitionSkill>();
 
     public DbSet<RequisitionApproval> RequisitionApprovals => Set<RequisitionApproval>();
+
+    public DbSet<JobOpening> JobOpenings => Set<JobOpening>();
+
+    public DbSet<JobSkill> JobSkills => Set<JobSkill>();
+
+    public DbSet<JobRecruiter> JobRecruiters => Set<JobRecruiter>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

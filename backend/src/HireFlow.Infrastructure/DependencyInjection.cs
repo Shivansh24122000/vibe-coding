@@ -1,9 +1,11 @@
 using HireFlow.Application.Admin;
 using HireFlow.Application.Auth;
+using HireFlow.Application.Jobs;
 using HireFlow.Application.Requisitions;
 using HireFlow.Infrastructure.Admin;
 using HireFlow.Application.Common.Interfaces;
 using HireFlow.Infrastructure.Identity;
+using HireFlow.Infrastructure.Jobs;
 using HireFlow.Infrastructure.Persistence;
 using HireFlow.Infrastructure.Requisitions;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +46,8 @@ public static class DependencyInjection
         services.AddScoped<IMasterDataService, MasterDataService>();
         services.AddScoped<IRoleAdministration, RoleAdministration>();
         services.AddScoped<IRequisitionService, RequisitionService>();
+        services.AddScoped<IJobService, JobService>();
+        services.AddScoped<IPublicJobService, PublicJobService>();
         services.AddScoped<DemoDataSeeder>();
         services.AddScoped<UserAdministration>();
         services.AddScoped<IUserAdminService>(provider => provider.GetRequiredService<UserAdministration>());
