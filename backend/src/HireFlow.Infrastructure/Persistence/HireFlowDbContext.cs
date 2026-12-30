@@ -1,5 +1,6 @@
 using HireFlow.Domain.Candidates;
 using HireFlow.Domain.Common;
+using HireFlow.Domain.Requisitions;
 using HireFlow.Infrastructure.Authorization;
 using HireFlow.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -28,6 +29,12 @@ public sealed class HireFlowDbContext : IdentityDbContext<HireFlowUser, Identity
     public DbSet<Permission> Permissions => Set<Permission>();
 
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+
+    public DbSet<HiringRequisition> HiringRequisitions => Set<HiringRequisition>();
+
+    public DbSet<RequisitionSkill> RequisitionSkills => Set<RequisitionSkill>();
+
+    public DbSet<RequisitionApproval> RequisitionApprovals => Set<RequisitionApproval>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

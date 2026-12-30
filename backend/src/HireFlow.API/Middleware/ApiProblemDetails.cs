@@ -19,17 +19,23 @@ public static class ApiProblemDetails
         string? detail = null,
         IReadOnlyDictionary<string, string[]>? errors = null)
     {
-        ProblemDetails problem = errors is null
-            ? new ProblemDetails()
-            : new ValidationProblemDetails(errors.ToDictionary(pair => pair.Key, pair => pair.Value));
-
-        problem.Status = status;
-        problem.Title = title;
-        problem.Type = $"https://httpstatuses.io/{status}";
-        problem.Detail = detail;
-        problem.Instance = context.Request.Path.HasValue ? context.Request.Path.Value : "/";
+        var problem = new ProblemDetails
+        {
+            Status = status,
+            Title = title,
+            Type = $"https://httpstatuses.io/{status}",
+            Detail = detail,
+            Instance = context.Request.Path.HasValue ? context.Request.Path.Value : "/",
+        };
         problem.Extensions["code"] = code;
         problem.Extensions["traceId"] = RequestTraceMiddleware.ResolveTraceId(context);
+        if (errors is not null)
+        {
+            // Kept as an explicit extension so both Problem Details service writers and MVC's
+            // ObjectResult serializer emit the field errors for validation failures.
+            problem.Extensions["errors"] = errors.ToDictionary(pair => pair.Key, pair => pair.Value);
+        }
+
         return problem;
     }
 

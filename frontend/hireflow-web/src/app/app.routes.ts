@@ -134,11 +134,35 @@ export const routes: Routes = [
             PermissionCodes.RequisitionApprove,
           ]),
         ],
-        loadComponent: placeholders,
-        data: {
-          title: 'Requisitions',
-          description: 'Department hiring requisitions and approvals will appear here.',
-        },
+        loadComponent: () =>
+          import('./features/staff/requisition-list').then((m) => m.RequisitionListPage),
+      },
+      {
+        path: 'requisitions/new',
+        title: 'New requisition — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.RequisitionCreate)],
+        loadComponent: () =>
+          import('./features/staff/requisition-form').then((m) => m.RequisitionFormPage),
+      },
+      {
+        path: 'requisitions/:id/edit',
+        title: 'Edit requisition — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.RequisitionCreate)],
+        loadComponent: () =>
+          import('./features/staff/requisition-form').then((m) => m.RequisitionFormPage),
+      },
+      {
+        path: 'requisitions/:id',
+        title: 'Requisition — HireFlow',
+        canActivate: [
+          permissionGuard([
+            PermissionCodes.RequisitionRead,
+            PermissionCodes.RequisitionCreate,
+            PermissionCodes.RequisitionApprove,
+          ]),
+        ],
+        loadComponent: () =>
+          import('./features/staff/requisition-detail').then((m) => m.RequisitionDetailPage),
       },
       {
         path: 'jobs',
