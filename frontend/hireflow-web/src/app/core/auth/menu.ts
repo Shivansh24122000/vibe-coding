@@ -74,9 +74,9 @@ export const CANDIDATE_MENU: readonly MenuItem[] = [
     permissions: [PermissionCodes.OfferAccept],
   },
   {
-    label: 'Profile & documents',
+    label: 'My profile',
     route: '/candidate/profile',
-    permissions: [PermissionCodes.CandidateDocumentRead],
+    permissions: [],
   },
 ];
 

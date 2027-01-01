@@ -1,4 +1,5 @@
 using HireFlow.Infrastructure.Admin;
+using HireFlow.Infrastructure.Storage;
 using Microsoft.Extensions.Options;
 
 namespace HireFlow.API.Configuration;

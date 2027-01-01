@@ -39,7 +39,7 @@ appsettings.*.Local.json
 # Local runtime data (private uploads, logs, SQL data)
 uploads/
 App_Data/
-storage/
+/storage/
 logs/
 *.log
 

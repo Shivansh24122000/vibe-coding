@@ -109,13 +109,8 @@ export const routes: Routes = [
       },
       {
         path: 'profile',
-        title: 'Profile & documents — HireFlow',
-        canActivate: [permissionGuard(PermissionCodes.CandidateDocumentRead)],
-        loadComponent: placeholders,
-        data: {
-          title: 'Profile & documents',
-          description: 'Your candidate profile and resume versions will appear here.',
-        },
+        title: 'My profile — HireFlow',
+        loadComponent: () => import('./features/candidate/candidate-profile').then((m) => m.CandidateProfilePage),
       },
     ],
   },

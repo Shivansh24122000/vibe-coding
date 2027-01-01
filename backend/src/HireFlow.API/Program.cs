@@ -11,8 +11,11 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using HireFlow.API.Configuration;
 using HireFlow.API.Middleware;
+using HireFlow.Application.Common.Interfaces;
 using HireFlow.Infrastructure;
 using HireFlow.Infrastructure.Persistence;
+using HireFlow.Infrastructure.Storage;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -28,8 +31,34 @@ builder.Host.UseSerilog((context, services, loggerConfiguration) => loggerConfig
     .Enrich.FromLogContext()
     .Enrich.WithProperty("Application", "HireFlow.API"));
 
-builder.Services.AddValidatedOptions(builder.Configuration);
+builder.Services.AddValidatedOptions(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddInfrastructure(builder.Configuration);
+if (!builder.Environment.IsProduction())
+{
+    // A deterministic scanner double is allowed only outside Production. Production keeps the
+    // fail-closed scanner registered by AddInfrastructure until a real scanner provider is configured.
+    builder.Services.Replace(ServiceDescriptor.Singleton<IFileScanner, DevelopmentFileScanner>());
+}
+
+builder.Services.AddOptions<StorageOptions>()
+    .Validate(options =>
+        {
+            if (!string.Equals(options.Provider, StorageOptions.LocalPrivate, StringComparison.Ordinal)
+                || string.IsNullOrWhiteSpace(options.Root))
+            {
+                return true;
+            }
+
+            var webRoot = builder.Environment.WebRootPath is { Length: > 0 } configuredWebRoot
+                ? configuredWebRoot
+                : Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+            var root = Path.GetFullPath(options.Root);
+            var relative = Path.GetRelativePath(Path.GetFullPath(webRoot), root);
+            return relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                || Path.IsPathRooted(relative);
+        },
+        "Storage:Root must be outside the web root for LocalPrivate storage.")
+    .ValidateOnStart();
 builder.Services.AddDataProtection();
 builder.Services.AddIdentityCore<HireFlowUser>(options =>
 {

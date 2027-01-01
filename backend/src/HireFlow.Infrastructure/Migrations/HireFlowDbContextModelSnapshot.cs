@@ -22,6 +22,218 @@ namespace HireFlow.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("HireFlow.Domain.Candidates.CandidateDocument", b =>
+                {
+                    b.Property<long>("DocumentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("DocumentId"));
+
+                    b.Property<long>("ByteSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CandidateId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("ScanStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<byte[]>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("binary(32)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<int>("VersionNo")
+                        .HasColumnType("int");
+
+                    b.HasKey("DocumentId");
+
+                    b.HasAlternateKey("CandidateId", "DocumentId");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("ObjectKey")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("CandidateId", "VersionNo")
+                        .IsUnique();
+
+                    b.ToTable("CandidateDocuments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CandidateDocuments_ByteSize", "[ByteSize] > 0 AND [ByteSize] <= 5242880");
+
+                            t.HasCheckConstraint("CK_CandidateDocuments_ContentType", "[ContentType] = 'application/pdf'");
+
+                            t.HasCheckConstraint("CK_CandidateDocuments_ObjectKey_NotBlank", "LEN(LTRIM(RTRIM([ObjectKey]))) > 0");
+
+                            t.HasCheckConstraint("CK_CandidateDocuments_OriginalName_NotBlank", "LEN(LTRIM(RTRIM([OriginalName]))) > 0");
+
+                            t.HasCheckConstraint("CK_CandidateDocuments_ScanStatus", "[ScanStatus] IN ('Quarantined', 'Ready', 'Rejected')");
+
+                            t.HasCheckConstraint("CK_CandidateDocuments_VersionNo_Positive", "[VersionNo] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Candidates.CandidateEducation", b =>
+                {
+                    b.Property<long>("EducationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("EducationId"));
+
+                    b.Property<long>("CandidateId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Degree")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Institution")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("PassingYear")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("EducationId");
+
+                    b.HasIndex("CandidateId");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.ToTable("CandidateEducation", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CandidateEducation_PassingYear", "[PassingYear] BETWEEN 1950 AND 9999");
+                        });
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Candidates.CandidateExperience", b =>
+                {
+                    b.Property<long>("ExperienceId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ExperienceId"));
+
+                    b.Property<long>("CandidateId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Company")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Designation")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("ExperienceId");
+
+                    b.HasIndex("CandidateId");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.ToTable("CandidateExperience", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CandidateExperience_Dates", "[EndDate] IS NULL OR [EndDate] >= [StartDate]");
+                        });
+                });
+
             modelBuilder.Entity("HireFlow.Domain.Candidates.CandidateProfile", b =>
                 {
                     b.Property<long>("CandidateId")
@@ -36,10 +248,46 @@ namespace HireFlow.Infrastructure.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("char(3)")
+                        .IsFixedLength();
+
+                    b.Property<string>("CurrentDesignation")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal?>("ExpectedSalary")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<int>("ExperienceMonths")
+                        .HasColumnType("int");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("LinkedInUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int?>("NoticeDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("PortfolioUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -65,7 +313,29 @@ namespace HireFlow.Infrastructure.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("CandidateProfiles", (string)null);
+                    b.ToTable("CandidateProfiles", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CandidateProfiles_ExperienceMonths", "[ExperienceMonths] BETWEEN 0 AND 720");
+
+                            t.HasCheckConstraint("CK_CandidateProfiles_NoticeDays", "[NoticeDays] IS NULL OR [NoticeDays] BETWEEN 0 AND 365");
+
+                            t.HasCheckConstraint("CK_CandidateProfiles_SalaryCurrency", "([ExpectedSalary] IS NULL AND [Currency] IS NULL) OR ([ExpectedSalary] IS NOT NULL AND [ExpectedSalary] >= 0 AND [Currency] IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Candidates.CandidateSkill", b =>
+                {
+                    b.Property<long>("CandidateId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SkillId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("CandidateId", "SkillId");
+
+                    b.HasIndex("SkillId");
+
+                    b.ToTable("CandidateSkills", (string)null);
                 });
 
             modelBuilder.Entity("HireFlow.Domain.Common.AuditLog", b =>
@@ -1801,6 +2071,65 @@ namespace HireFlow.Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("HireFlow.Domain.Candidates.CandidateDocument", b =>
+                {
+                    b.HasOne("HireFlow.Domain.Candidates.CandidateProfile", "Candidate")
+                        .WithMany("Documents")
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Candidate");
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Candidates.CandidateEducation", b =>
+                {
+                    b.HasOne("HireFlow.Domain.Candidates.CandidateProfile", null)
+                        .WithMany("Education")
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Candidates.CandidateExperience", b =>
+                {
+                    b.HasOne("HireFlow.Domain.Candidates.CandidateProfile", null)
+                        .WithMany("Experience")
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("HireFlow.Domain.Candidates.CandidateProfile", b =>
                 {
                     b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
@@ -1816,6 +2145,21 @@ namespace HireFlow.Infrastructure.Migrations
                     b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
                         .WithOne()
                         .HasForeignKey("HireFlow.Domain.Candidates.CandidateProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Candidates.CandidateSkill", b =>
+                {
+                    b.HasOne("HireFlow.Domain.Candidates.CandidateProfile", null)
+                        .WithMany("Skills")
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HireFlow.Domain.Organization.Skill", null)
+                        .WithMany()
+                        .HasForeignKey("SkillId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -2168,6 +2512,17 @@ namespace HireFlow.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Candidates.CandidateProfile", b =>
+                {
+                    b.Navigation("Documents");
+
+                    b.Navigation("Education");
+
+                    b.Navigation("Experience");
+
+                    b.Navigation("Skills");
                 });
 
             modelBuilder.Entity("HireFlow.Domain.Jobs.JobOpening", b =>

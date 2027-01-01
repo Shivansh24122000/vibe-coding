@@ -1,3 +1,4 @@
+using HireFlow.Infrastructure.Storage;
 using Microsoft.Extensions.Options;
 
 namespace HireFlow.API.Configuration;
@@ -9,8 +10,10 @@ namespace HireFlow.API.Configuration;
 /// </summary>
 public static class OptionsRegistration
 {
-    public static IServiceCollection AddValidatedOptions(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddValidatedOptions(
+        this IServiceCollection services, IConfiguration configuration, string? contentRootPath = null)
     {
+        var root = string.IsNullOrWhiteSpace(contentRootPath) ? Directory.GetCurrentDirectory() : contentRootPath;
         services.AddOptions<AuthOptions>()
             .Bind(configuration.GetSection(AuthOptions.SectionName))
             .ValidateDataAnnotations()
@@ -18,6 +21,13 @@ public static class OptionsRegistration
 
         services.AddOptions<StorageOptions>()
             .Bind(configuration.GetSection(StorageOptions.SectionName))
+            .PostConfigure(options =>
+            {
+                if (!string.IsNullOrWhiteSpace(options.Root))
+                {
+                    options.Root = Path.GetFullPath(options.Root, root);
+                }
+            })
             .ValidateDataAnnotations()
             .Validate(
                 options => options.Provider != StorageOptions.AzureBlob || !string.IsNullOrWhiteSpace(options.ConnectionString),

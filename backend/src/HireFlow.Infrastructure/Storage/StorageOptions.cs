@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace HireFlow.API.Configuration;
+namespace HireFlow.Infrastructure.Storage;
 
 public sealed class StorageOptions
 {

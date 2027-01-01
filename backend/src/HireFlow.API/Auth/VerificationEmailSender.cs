@@ -1,5 +1,6 @@
 using System.Text;
 using HireFlow.API.Configuration;
+using HireFlow.Infrastructure.Storage;
 using HireFlow.Application.Auth;
 using MailKit.Net.Smtp;
 using MailKit.Security;

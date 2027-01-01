@@ -43,6 +43,8 @@ public sealed class HireFlowDbContext : IdentityDbContext<HireFlowUser, Identity
 
     public DbSet<JobRecruiter> JobRecruiters => Set<JobRecruiter>();
 
+    public DbSet<CandidateDocument> CandidateDocuments => Set<CandidateDocument>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         // DatabaseDesign §1: all UTC timestamps are datetime2(7), amounts are decimal(19,4).
@@ -57,18 +59,6 @@ public sealed class HireFlowDbContext : IdentityDbContext<HireFlowUser, Identity
         modelBuilder.Entity<HireFlowUser>().HasIndex(user => user.NormalizedEmail).IsUnique();
         modelBuilder.Entity<HireFlowUser>().Property(user => user.RowVersion).IsRowVersion();
         modelBuilder.Entity<IdentityRole<Guid>>().HasData(RoleSeedData.Roles);
-        modelBuilder.Entity<CandidateProfile>(profile =>
-        {
-            profile.ToTable("CandidateProfiles");
-            profile.HasKey(candidate => candidate.CandidateId);
-            profile.Property(candidate => candidate.FullName).HasMaxLength(150);
-            profile.HasOne<HireFlowUser>().WithOne().HasForeignKey<CandidateProfile>(candidate => candidate.UserId)
-                .OnDelete(DeleteBehavior.Restrict);
-            profile.HasOne<HireFlowUser>().WithMany().HasForeignKey(candidate => candidate.CreatedBy)
-                .OnDelete(DeleteBehavior.Restrict);
-            profile.HasOne<HireFlowUser>().WithMany().HasForeignKey(candidate => candidate.UpdatedBy)
-                .OnDelete(DeleteBehavior.Restrict);
-        });
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {

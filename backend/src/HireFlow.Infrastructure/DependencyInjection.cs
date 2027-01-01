@@ -1,9 +1,12 @@
 using HireFlow.Application.Admin;
 using HireFlow.Application.Auth;
+using HireFlow.Application.Candidates;
+using HireFlow.Infrastructure.Candidates;
+using HireFlow.Application.Common.Interfaces;
+using HireFlow.Infrastructure.Storage;
 using HireFlow.Application.Jobs;
 using HireFlow.Application.Requisitions;
 using HireFlow.Infrastructure.Admin;
-using HireFlow.Application.Common.Interfaces;
 using HireFlow.Infrastructure.Identity;
 using HireFlow.Infrastructure.Jobs;
 using HireFlow.Infrastructure.Persistence;
@@ -49,6 +52,11 @@ public static class DependencyInjection
         services.AddScoped<IJobService, JobService>();
         services.AddScoped<IPublicJobService, PublicJobService>();
         services.AddScoped<DemoDataSeeder>();
+        services.AddScoped<CandidateProfileService>();
+        services.AddScoped<ICandidateProfileService>(provider => provider.GetRequiredService<CandidateProfileService>());
+        services.AddScoped<ICandidateService>(provider => provider.GetRequiredService<CandidateProfileService>());
+        services.AddSingleton<IFileStorage, LocalPrivateFileStorage>();
+        services.AddSingleton<IFileScanner, FailClosedFileScanner>();
         services.AddScoped<UserAdministration>();
         services.AddScoped<IUserAdminService>(provider => provider.GetRequiredService<UserAdministration>());
         services.AddScoped<IStaffInvitationService>(provider => provider.GetRequiredService<UserAdministration>());
