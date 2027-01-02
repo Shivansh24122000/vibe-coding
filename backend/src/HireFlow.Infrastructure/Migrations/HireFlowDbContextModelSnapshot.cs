@@ -22,6 +22,198 @@ namespace HireFlow.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("HireFlow.Domain.Applications.ApplicationNote", b =>
+                {
+                    b.Property<long>("NoteId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("NoteId"));
+
+                    b.Property<long>("ApplicationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.HasKey("NoteId");
+
+                    b.HasIndex("AuthorUserId");
+
+                    b.HasIndex("ApplicationId", "CreatedAtUtc", "NoteId")
+                        .HasDatabaseName("IX_ApplicationNotes_Application");
+
+                    b.ToTable("ApplicationNotes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ApplicationNotes_Body_NotBlank", "LEN(LTRIM(RTRIM([Body]))) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Applications.ApplicationStatusHistory", b =>
+                {
+                    b.Property<long>("HistoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("HistoryId"));
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("ApplicationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("HistoryId");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("ApplicationId", "OccurredAtUtc", "HistoryId")
+                        .HasDatabaseName("IX_ApplicationStatusHistory_Application");
+
+                    b.ToTable("ApplicationStatusHistory", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ApplicationStatusHistory_FromStatus", "[FromStatus] IS NULL OR [FromStatus] IN ('Applied', 'Screening', 'Shortlisted', 'Interviewing', 'Selected', 'Offered', 'OfferAccepted', 'Joined', 'NotJoined', 'Rejected', 'Withdrawn')");
+
+                            t.HasCheckConstraint("CK_ApplicationStatusHistory_ToStatus", "[ToStatus] IN ('Applied', 'Screening', 'Shortlisted', 'Interviewing', 'Selected', 'Offered', 'OfferAccepted', 'Joined', 'NotJoined', 'Rejected', 'Withdrawn')");
+                        });
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Applications.JobApplication", b =>
+                {
+                    b.Property<long>("ApplicationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ApplicationId"));
+
+                    b.Property<DateOnly?>("ActualJoiningDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ApplicationNo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<DateTime>("AppliedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<long>("CandidateId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("JobId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("JobRequirementsSnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("JoinedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<string>("ProfileSnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("ResumeDocumentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("SelectedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(7)");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("ApplicationId");
+
+                    b.HasIndex("ApplicationNo")
+                        .IsUnique();
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("CandidateId", "ResumeDocumentId");
+
+                    b.HasIndex("JobId", "CandidateId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_JobApplications_JobCandidate");
+
+                    b.HasIndex("CandidateId", "AppliedAtUtc", "ApplicationId")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("IX_Applications_Candidate_Applied");
+
+                    b.HasIndex("JobId", "Status", "AppliedAtUtc", "ApplicationId")
+                        .IsDescending(false, false, true, true)
+                        .HasDatabaseName("IX_Applications_Job_Status_Applied");
+
+                    b.ToTable("JobApplications", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_JobApplications_ApplicationNo_NotBlank", "LEN(LTRIM(RTRIM([ApplicationNo]))) > 0");
+
+                            t.HasCheckConstraint("CK_JobApplications_JobRequirementsSnapshotJson", "ISJSON([JobRequirementsSnapshotJson]) = 1");
+
+                            t.HasCheckConstraint("CK_JobApplications_ProfileSnapshotJson", "ISJSON([ProfileSnapshotJson]) = 1");
+
+                            t.HasCheckConstraint("CK_JobApplications_Source_NotBlank", "LEN(LTRIM(RTRIM([Source]))) > 0");
+
+                            t.HasCheckConstraint("CK_JobApplications_Status", "[Status] IN ('Applied', 'Screening', 'Shortlisted', 'Interviewing', 'Selected', 'Offered', 'OfferAccepted', 'Joined', 'NotJoined', 'Rejected', 'Withdrawn')");
+                        });
+                });
+
             modelBuilder.Entity("HireFlow.Domain.Candidates.CandidateDocument", b =>
                 {
                     b.Property<long>("DocumentId")
@@ -90,8 +282,6 @@ namespace HireFlow.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("DocumentId");
-
-                    b.HasAlternateKey("CandidateId", "DocumentId");
 
                     b.HasIndex("CreatedBy");
 
@@ -2069,6 +2259,67 @@ namespace HireFlow.Infrastructure.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Applications.ApplicationNote", b =>
+                {
+                    b.HasOne("HireFlow.Domain.Applications.JobApplication", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Applications.ApplicationStatusHistory", b =>
+                {
+                    b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HireFlow.Domain.Applications.JobApplication", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("HireFlow.Domain.Applications.JobApplication", b =>
+                {
+                    b.HasOne("HireFlow.Domain.Candidates.CandidateProfile", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HireFlow.Domain.Jobs.JobOpening", null)
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HireFlow.Infrastructure.Identity.HireFlowUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HireFlow.Domain.Candidates.CandidateDocument", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId", "ResumeDocumentId")
+                        .HasPrincipalKey("CandidateId", "DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("HireFlow.Domain.Candidates.CandidateDocument", b =>

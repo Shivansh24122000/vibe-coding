@@ -1,4 +1,5 @@
 using HireFlow.Application.Admin;
+using HireFlow.Application.Applications;
 using HireFlow.Application.Auth;
 using HireFlow.Application.Candidates;
 using HireFlow.Infrastructure.Candidates;
@@ -7,6 +8,7 @@ using HireFlow.Infrastructure.Storage;
 using HireFlow.Application.Jobs;
 using HireFlow.Application.Requisitions;
 using HireFlow.Infrastructure.Admin;
+using HireFlow.Infrastructure.Applications;
 using HireFlow.Infrastructure.Identity;
 using HireFlow.Infrastructure.Jobs;
 using HireFlow.Infrastructure.Persistence;
@@ -51,6 +53,7 @@ public static class DependencyInjection
         services.AddScoped<IRequisitionService, RequisitionService>();
         services.AddScoped<IJobService, JobService>();
         services.AddScoped<IPublicJobService, PublicJobService>();
+        services.AddScoped<IApplicationService, ApplicationService>();
         services.AddScoped<DemoDataSeeder>();
         services.AddScoped<CandidateProfileService>();
         services.AddScoped<ICandidateProfileService>(provider => provider.GetRequiredService<CandidateProfileService>());

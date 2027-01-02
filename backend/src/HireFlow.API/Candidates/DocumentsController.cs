@@ -10,8 +10,7 @@ namespace HireFlow.API.Candidates;
 
 /// <summary>
 /// Authorized private document download. Only Ready versions are served, always as an attachment,
-/// and authorization uses the owning candidate derived from the access token. Assigned-application
-/// staff access will be added with JobApplications (HF-801/HF-803).
+/// for the owning candidate or assigned-application staff resolved from the access token.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -26,11 +25,15 @@ public sealed class DocumentsController(ICandidateService candidates) : Controll
     [Authorize(Policy = DocumentReadPolicy)]
     public async Task<IActionResult> Download(long id, CancellationToken cancellationToken)
     {
-        var download = await candidates.DownloadDocumentAsync(id, Actor(),
+        var download = await candidates.DownloadDocumentAsync(id, Actor(), Permissions(),
             RequestTraceMiddleware.ResolveTraceId(HttpContext), cancellationToken);
         return File(download.Content, download.ContentType, download.OriginalName);
     }
 
     private Guid Actor() => Guid.TryParse(User.FindFirst(AuthClaims.UserId)?.Value, out var actor)
         ? actor : throw new UnauthorizedAppException();
+
+    private IReadOnlySet<string> Permissions() => User.FindAll(AuthClaims.Permission)
+        .Select(claim => claim.Value)
+        .ToHashSet(StringComparer.Ordinal);
 }

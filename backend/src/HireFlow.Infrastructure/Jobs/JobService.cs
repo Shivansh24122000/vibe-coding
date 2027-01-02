@@ -6,6 +6,7 @@ using HireFlow.Application.Common.Exceptions;
 using HireFlow.Application.Common.Interfaces;
 using HireFlow.Application.Common.Models;
 using HireFlow.Application.Jobs;
+using HireFlow.Domain.Applications;
 using HireFlow.Domain.Jobs;
 using HireFlow.Domain.Organization;
 using HireFlow.Domain.Requisitions;
@@ -477,7 +478,7 @@ internal sealed class JobService(
                     break;
                 case "cancel":
                     job.Cancel();
-                    await EnsureNoLiveCommitmentsAsync(job);
+                    await EnsureNoLiveCommitmentsAsync(job, cancellationToken);
                     break;
                 default:
                     throw new InvalidOperationException($"Unsupported job action '{action}'.");
@@ -562,11 +563,24 @@ internal sealed class JobService(
     }
 
     /// <summary>
-    /// BR-02: cancellation is blocked while live applications, offers or hires exist. Those tables
-    /// arrive with the applications (Week 8) and offers (Week 11) slices; until then no dependent
-    /// rows can exist, so this guard is a deliberate hook that those slices must extend.
+    /// BR-02: cancellation is blocked while live applications, offers or hires exist. Rejected,
+    /// Withdrawn and NotJoined applications no longer block cancellation; a Joined hire still does.
+    /// Offer obligations are added to this guard with the offers slice (Week 11).
     /// </summary>
-    private static Task EnsureNoLiveCommitmentsAsync(JobOpening job) => Task.CompletedTask;
+    private async Task EnsureNoLiveCommitmentsAsync(JobOpening job, CancellationToken cancellationToken)
+    {
+        var hasLiveApplications = await database.JobApplications.AsNoTracking()
+            .AnyAsync(application => application.JobId == job.JobId
+                && application.Status != ApplicationStatuses.Rejected
+                && application.Status != ApplicationStatuses.Withdrawn
+                && application.Status != ApplicationStatuses.NotJoined, cancellationToken);
+        if (hasLiveApplications)
+        {
+            throw new ConflictAppException(
+                "A job with live applications or hires cannot be cancelled.",
+                "JOB_HAS_LIVE_COMMITMENTS");
+        }
+    }
 
     private async Task<JobResult> LoadResultAsync(long jobId, JobActor actor, CancellationToken cancellationToken)
     {

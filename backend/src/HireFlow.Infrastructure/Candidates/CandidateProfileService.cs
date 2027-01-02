@@ -1,5 +1,6 @@
 using System.Data;
 using System.Security.Cryptography;
+using HireFlow.Application.Authorization;
 using HireFlow.Application.Candidates;
 using HireFlow.Application.Common.Exceptions;
 using HireFlow.Application.Common.Interfaces;
@@ -270,23 +271,29 @@ internal sealed class CandidateProfileService(
     }
 
     public async Task<CandidateDocumentDownload> DownloadDocumentAsync(
-        long documentId, Guid actorUserId, string traceId, CancellationToken cancellationToken = default)
+        long documentId, Guid actorUserId, IReadOnlySet<string> permissions, string traceId,
+        CancellationToken cancellationToken = default)
     {
-        var document = await (from record in database.CandidateDocuments.AsNoTracking()
-            join profile in database.Set<CandidateProfile>().AsNoTracking()
-                on record.CandidateId equals profile.CandidateId
-            where record.DocumentId == documentId && profile.UserId == actorUserId
-            select new
-            {
-                record.ObjectKey,
-                record.OriginalName,
-                record.ScanStatus,
-            }).SingleOrDefaultAsync(cancellationToken);
-        if (document is null)
+        var record = await database.CandidateDocuments.AsNoTracking()
+            .Where(item => item.DocumentId == documentId)
+            .Select(item => new { item.CandidateId, item.ObjectKey, item.OriginalName, item.ScanStatus })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (record is null)
         {
             throw DocumentMissing();
         }
 
+        var isOwner = await database.Set<CandidateProfile>().AsNoTracking()
+            .AnyAsync(profile => profile.CandidateId == record.CandidateId && profile.UserId == actorUserId,
+                cancellationToken);
+        if (!isOwner && !await CanReadAssignedApplicationDocumentAsync(
+                record.CandidateId, documentId, actorUserId, permissions, cancellationToken))
+        {
+            // Concealed 404 for unrelated candidates and staff outside the assigned application scope.
+            throw DocumentMissing();
+        }
+
+        var document = new { record.ObjectKey, record.OriginalName, record.ScanStatus };
         if (document.ScanStatus != CandidateDocumentScanStatuses.Ready)
         {
             throw new NotFoundAppException("Document is not ready for download.", "DOCUMENT_NOT_READY");
@@ -320,6 +327,61 @@ internal sealed class CandidateProfileService(
         }
 
         return new CandidateDocumentDownload(document.OriginalName, "application/pdf", content);
+    }
+
+    /// <summary>
+    /// APIReference section 4: ready resume versions are downloadable by assigned-application staff
+    /// (assigned recruiter, department manager/HR scope; interviewer panel assignment arrives with
+    /// Week 9) in addition to the owning candidate. Admin has no document permission at all.
+    /// </summary>
+    private async Task<bool> CanReadAssignedApplicationDocumentAsync(
+        long candidateId, long documentId, Guid actorUserId, IReadOnlySet<string> permissions,
+        CancellationToken cancellationToken)
+    {
+        if (!permissions.Contains(PermissionCodes.ApplicationRead)
+            || !permissions.Contains(PermissionCodes.CandidateDocumentRead))
+        {
+            return false;
+        }
+
+        var applications = database.JobApplications.AsNoTracking()
+            .Where(application => application.CandidateId == candidateId
+                && application.ResumeDocumentId == documentId);
+        if (permissions.Contains(PermissionCodes.RequisitionApprove))
+        {
+            return await applications.AnyAsync(cancellationToken);
+        }
+
+        var employee = await database.Set<EmployeeProfile>().AsNoTracking()
+            .Where(item => item.UserId == actorUserId)
+            .Select(item => new { item.EmployeeId, item.DepartmentId })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (employee is null)
+        {
+            return false;
+        }
+
+        if (permissions.Contains(PermissionCodes.JobManage)
+            && await applications.AnyAsync(application => database.JobRecruiters.Any(recruiter =>
+                    recruiter.JobId == application.JobId && recruiter.EmployeeId == employee.EmployeeId),
+                cancellationToken))
+        {
+            return true;
+        }
+
+        if (permissions.Contains(PermissionCodes.RequisitionCreate)
+            && await applications.AnyAsync(application => database.JobOpenings.Any(job =>
+                    job.JobId == application.JobId && database.HiringRequisitions.Any(requisition =>
+                        requisition.RequisitionId == job.RequisitionId
+                        && requisition.DepartmentId == employee.DepartmentId)),
+                cancellationToken))
+        {
+            return true;
+        }
+
+        // Panel-assigned interviewer scope is added with Interviews/InterviewPanel (Week 9); until
+        // then interviewers fail closed and see a concealed 404.
+        return false;
     }
 
     private async Task<long> ResolveCandidateIdAsync(Guid actorUserId, CancellationToken cancellationToken) =>

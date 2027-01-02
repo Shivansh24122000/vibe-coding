@@ -81,11 +81,19 @@ export const routes: Routes = [
         path: 'applications',
         title: 'My applications — HireFlow',
         canActivate: [permissionGuard(PermissionCodes.ApplicationApply)],
-        loadComponent: placeholders,
-        data: {
-          title: 'My applications',
-          description: 'Your job applications and their progress will appear here.',
-        },
+        loadComponent: () =>
+          import('./features/candidate/candidate-application-list').then(
+            (m) => m.CandidateApplicationsPage,
+          ),
+      },
+      {
+        path: 'applications/:id',
+        title: 'Application — HireFlow',
+        canActivate: [permissionGuard(PermissionCodes.ApplicationApply)],
+        loadComponent: () =>
+          import('./features/candidate/candidate-application-detail').then(
+            (m) => m.CandidateApplicationDetailPage,
+          ),
       },
       {
         path: 'interviews',
@@ -199,11 +207,21 @@ export const routes: Routes = [
             PermissionCodes.ApplicationSelect,
           ]),
         ],
-        loadComponent: placeholders,
-        data: {
-          title: 'Applications',
-          description: 'Screening, shortlisting and candidate selection will appear here.',
-        },
+        loadComponent: () =>
+          import('./features/staff/application-list').then((m) => m.ApplicationListPage),
+      },
+      {
+        path: 'applications/:id',
+        title: 'Application — HireFlow',
+        canActivate: [
+          permissionGuard([
+            PermissionCodes.ApplicationRead,
+            PermissionCodes.ApplicationScreen,
+            PermissionCodes.ApplicationSelect,
+          ]),
+        ],
+        loadComponent: () =>
+          import('./features/staff/application-detail').then((m) => m.ApplicationDetailPage),
       },
       {
         path: 'interviews',

@@ -102,6 +102,7 @@ public interface ICandidateService : ICandidateProfileService
     Task<CandidateDocumentDownload> DownloadDocumentAsync(
         long documentId,
         Guid actorUserId,
+        IReadOnlySet<string> permissions,
         string traceId,
         CancellationToken cancellationToken = default);
 }

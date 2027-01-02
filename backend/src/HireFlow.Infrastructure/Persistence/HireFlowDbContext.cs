@@ -1,3 +1,4 @@
+using HireFlow.Domain.Applications;
 using HireFlow.Domain.Candidates;
 using HireFlow.Domain.Common;
 using HireFlow.Domain.Jobs;
@@ -44,6 +45,12 @@ public sealed class HireFlowDbContext : IdentityDbContext<HireFlowUser, Identity
     public DbSet<JobRecruiter> JobRecruiters => Set<JobRecruiter>();
 
     public DbSet<CandidateDocument> CandidateDocuments => Set<CandidateDocument>();
+
+    public DbSet<JobApplication> JobApplications => Set<JobApplication>();
+
+    public DbSet<ApplicationStatusHistory> ApplicationStatusHistories => Set<ApplicationStatusHistory>();
+
+    public DbSet<ApplicationNote> ApplicationNotes => Set<ApplicationNote>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

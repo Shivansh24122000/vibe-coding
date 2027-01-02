@@ -3,9 +3,16 @@ import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { PermissionCodes } from '../../core/auth/permissions';
+import {
+  ApplicationCreated,
+  CandidateDocument,
+  applicationProblem,
+  formatBytes,
+} from '../applications/application.models';
 import { PublicJobDetail, publicJobProblem } from './public-job.models';
 
 /**
@@ -15,7 +22,7 @@ import { PublicJobDetail, publicJobProblem } from './public-job.models';
  */
 @Component({
   selector: 'app-job-detail',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, FormsModule],
   template: `
     <article class="detail" aria-labelledby="job-detail-title">
       <a routerLink="/careers/jobs" class="back">Back to open jobs</a>
@@ -82,10 +89,52 @@ import { PublicJobDetail, publicJobProblem } from './public-job.models';
           <h2 id="job-apply-heading">Apply for this role</h2>
           @if (signedInCandidate()) {
             <p class="muted">
-              You are signed in as {{ auth.displayName() }}. Applications are submitted from your
-              candidate portal — make sure your profile and resume are ready.
+              You are signed in as {{ auth.displayName() }}. Choose a ready resume to submit your
+              application.
             </p>
-            <a class="button" routerLink="/candidate/profile">Apply now</a>
+            @if (applyMessage()) { <p class="success-banner" role="status">{{ applyMessage() }}</p> }
+            @if (applied(); as created) {
+              <div class="apply-actions">
+                <a class="button" [routerLink]="['/candidate/applications', created.applicationId]">
+                  View my application {{ created.applicationNo }}
+                </a>
+                <a routerLink="/candidate/applications">All my applications</a>
+              </div>
+            } @else if (resumesLoading()) {
+              <p role="status">Checking your ready resumes…</p>
+            } @else if (resumesError()) {
+              <p role="alert">{{ resumesError() }}</p>
+              <button type="button" (click)="loadResumes()">Try again</button>
+            } @else if (readyResumes().length === 0) {
+              <p class="muted">
+                Upload a PDF resume in your profile before applying. Only scanned, ready resumes can
+                be attached to an application.
+              </p>
+              <div class="apply-actions">
+                <a class="button" routerLink="/candidate/profile">Update profile and resumes</a>
+              </div>
+            } @else {
+              <div class="apply-form">
+                <label for="apply-resume">Resume version</label>
+                <select id="apply-resume" name="applyResume" [(ngModel)]="selectedResumeId"
+                  [disabled]="applying()">
+                  @for (resume of readyResumes(); track resume.documentId) {
+                    <option [ngValue]="resume.documentId">
+                      Version {{ resume.versionNo }} — {{ resume.originalName }}
+                      ({{ formatBytes(resume.byteSize) }})
+                    </option>
+                  }
+                </select>
+                @if (applyError()) { <p role="alert">{{ applyError() }}</p> }
+                <div class="apply-actions">
+                  <button type="button" [disabled]="applying() || selectedResumeId === null"
+                    (click)="apply(item)">
+                    {{ applying() ? 'Submitting application…' : 'Submit application' }}
+                  </button>
+                  <a routerLink="/candidate/profile">Manage resumes</a>
+                </div>
+              </div>
+            }
           } @else if (auth.isAuthenticated()) {
             <p class="muted">
               Only candidate accounts can apply to jobs. You are signed in as
@@ -125,6 +174,9 @@ import { PublicJobDetail, publicJobProblem } from './public-job.models';
     .skills li { border: 1px solid #d9e0e7; border-radius: 999px; padding: .2rem .6rem; }
     .apply-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; }
     .apply-actions .button { margin-top: .75rem; }
+    .apply-form { display: grid; gap: .5rem; margin-top: .5rem; }
+    .apply-form label { font-weight: 600; }
+    .apply-form select { font: inherit; padding: .45rem; max-width: 100%; }
     .unavailable { display: grid; gap: .5rem; }
     @media (max-width: 480px) {
       .header, .content, .apply { padding: .95rem; }
@@ -147,6 +199,19 @@ export class JobDetail {
       this.auth.isCandidate() &&
       this.auth.hasPermission(PermissionCodes.ApplicationApply),
   );
+  protected readonly resumes = signal<CandidateDocument[]>([]);
+  protected readonly readyResumes = computed(() =>
+    this.resumes()
+      .filter((document) => document.scanStatus === 'Ready')
+      .sort((left, right) => right.versionNo - left.versionNo),
+  );
+  protected readonly resumesLoading = signal(false);
+  protected readonly resumesError = signal('');
+  protected readonly applying = signal(false);
+  protected readonly applyError = signal('');
+  protected readonly applyMessage = signal('');
+  protected readonly applied = signal<ApplicationCreated | null>(null);
+  protected selectedResumeId: number | null = null;
 
   constructor() {
     this.load();
@@ -165,7 +230,12 @@ export class JobDetail {
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.loading.set(false)),
     ).subscribe({
-      next: detail => this.job.set(detail),
+      next: detail => {
+        this.job.set(detail);
+        if (this.signedInCandidate()) {
+          this.loadResumes();
+        }
+      },
       error: failure => {
         const problem = publicJobProblem(failure, 'Could not load this job.');
         if (problem.status === 404) {
@@ -177,4 +247,65 @@ export class JobDetail {
       },
     });
   }
+
+  protected loadResumes(): void {
+    if (!this.signedInCandidate()) return;
+    this.resumesError.set('');
+    this.resumesLoading.set(true);
+    this.http.get<CandidateDocument[]>('/api/v1/candidates/me/documents').pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.resumesLoading.set(false)),
+    ).subscribe({
+      next: documents => {
+        this.resumes.set(documents);
+        const ready = documents
+          .filter((document) => document.scanStatus === 'Ready')
+          .sort((left, right) => right.versionNo - left.versionNo);
+        this.selectedResumeId =
+          ready.find((document) => document.documentId === this.selectedResumeId)?.documentId
+          ?? ready[0]?.documentId
+          ?? null;
+      },
+      error: failure => this.resumesError.set(
+        applicationProblem(failure, 'Could not load your resumes.').detail,
+      ),
+    });
+  }
+
+  protected apply(job: PublicJobDetail): void {
+    if (this.applying() || this.selectedResumeId === null) return;
+    this.applyError.set('');
+    this.applyMessage.set('');
+    this.applying.set(true);
+    this.http.post<ApplicationCreated>(`/api/v1/jobs/${job.jobId}/applications`, {
+      resumeDocumentId: this.selectedResumeId,
+      source: 'CareerPortal',
+    }).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.applying.set(false)),
+    ).subscribe({
+      next: created => {
+        this.applied.set(created);
+        this.applyMessage.set(`Application ${created.applicationNo} submitted.`);
+      },
+      error: failure => {
+        const problem = applicationProblem(failure, 'Could not submit your application.');
+        if (problem.code === 'APPLICATION_DUPLICATE') {
+          this.applyError.set('You have already applied for this job.');
+        } else if (problem.status === 404) {
+          this.applyError.set('This job is no longer accepting applications.');
+        } else if (problem.status === 403) {
+          this.applyError.set('Verify your candidate profile before applying.');
+        } else if (problem.code === 'APPLICATION_RESUME_NOT_READY') {
+          this.applyError.set(
+            'The selected resume is not ready yet. Upload or choose another ready resume.',
+          );
+        } else {
+          this.applyError.set(problem.detail);
+        }
+      },
+    });
+  }
+
+  protected readonly formatBytes = formatBytes;
 }
